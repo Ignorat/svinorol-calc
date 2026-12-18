@@ -1,6 +1,6 @@
 {
- "name": "Калькулятор урона WH40k",
- "short_name": "WH40k расчёт",
+ "name": "Свинорол",
+ "short_name": "Свинорол",
  "start_url": "./index.html",
  "scope": "./",
  "display": "standalone",
@@ -11,18 +11,26 @@
   {
    "src": "icon-192.png",
    "sizes": "192x192",
-   "type": "image/png"
-  },
-  {
-   "src": "icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png"
+   "type": "image/png",
+   "purpose": "any"
   },
   {
    "src": "icon-512.png",
    "sizes": "512x512",
    "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
    "purpose": "maskable"
   }
+ ],
+ "id": "./index.html",
+ "orientation": "any",
+ "categories": [
+  "games",
+  "utilities"
  ]
 }

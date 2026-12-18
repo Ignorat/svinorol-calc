@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#8c1c13">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="WH40k расчёт">
+<meta name="apple-mobile-web-app-title" content="Свинорол">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<title>Калькулятор урона WH40k</title>
+<title>Свинорол</title>
 <style>
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light dark;--bg:#dfe3df;--card:#f6f7f4;--ink:#1c2420;--line:#8d9a91;--acc:#8c1c13}
 @media(prefers-color-scheme:dark){:root{--bg:#151a18;--card:#212925;--ink:#e6ebe4;--line:#59685f;--acc:#e0a526}}
@@ -25,7 +25,7 @@ legend{font-weight:700}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
 input[type=number],select{font:inherit;width:9em;padding:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px}
 .pair{display:flex;gap:4px;width:9em;flex:none}
-.pair select{width:5.5em;padding:8px 2px}.pair input[type=number]{width:calc(3.5em - 4px);padding:8px 4px}
+.pair select{width:calc(5em - 2px);padding:8px 2px}.pair select:last-child{width:calc(4em - 2px)}
 label.chk{display:flex;gap:8px;align-items:center;min-height:36px}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
 input.pig{appearance:none;-webkit-appearance:none;width:28px;height:28px;margin:0;border:2px solid var(--line);border-radius:6px;background:var(--bg);display:grid;place-items:center}
@@ -40,6 +40,13 @@ dl{display:grid;grid-template-columns:1fr auto;gap:6px;margin:0}
 dd{margin:0;text-align:right;font-weight:700}
 small{display:block;margin-top:12px}
 [hidden]{display:none!important}
+#inst,#hintok{font:inherit;font-weight:700;padding:10px;border:0;border-radius:6px;background:var(--acc);color:var(--bg)}
+#inst{grid-column:1/-1}
+#hint{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:16px}
+#hint .card{background:var(--card);color:var(--ink);border-radius:8px;padding:16px;max-width:380px}
+#hint ol{padding-left:20px}#hint li{margin:8px 0}#hintok{width:100%}
+#arrow{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 4px);text-align:center;font-size:44px;line-height:1;color:#fff;animation:bob 1s infinite alternate}
+@keyframes bob{to{transform:translateY(10px)}}
 @media(max-width:640px){
  main{grid-template-columns:1fr}
  .right{display:contents}
@@ -51,15 +58,17 @@ small{display:block;margin-top:12px}
 <body>
 <main>
 <h1>Калькулятор урона WH40k, 11-я редакция</h1>
+<button id="inst" hidden>Установить «Свинорол»</button>
+<div id="hint" hidden><div class="card"><b>Установка «Свинорол»</b><ol id="steps"></ol><button id="hintok">Понятно</button></div><div id="arrow" hidden>⬇</div></div>
 <div>
 <fieldset><legend>Атака</legend>
-<div class="row"><label for="models">Количество моделей</label><input type="number" id="models" value="5" min="1" max="100"></div>
-<div class="row"><label for="n">Атак у каждой модели</label><span class="pair"><select id="nd" aria-label="Кубик атак"></select><input type="number" id="n" value="2" min="0" max="200"></span></div>
-<div class="row"><label for="S">Сила (S)</label><input type="number" id="S" value="4" min="1" max="99"></div>
+<div class="row"><label for="models">Количество моделей</label><select id="models"></select></div>
+<div class="row"><label for="n">Атак у каждой модели</label><span class="pair"><select id="nd" aria-label="Кубик атак"></select><select id="n"></select></span></div>
+<div class="row"><label for="S">Сила (S)</label><select id="S"></select></div>
 <div class="row"><label for="ap">AP</label><select id="ap"></select></div>
 <div class="row"><label for="blast">Blast</label><select id="blast"></select></div>
 <div class="row"><label for="rf">Rapid Fire</label><select id="rf"></select></div>
-<div class="row"><label for="d">Урон</label><span class="pair"><select id="dd" aria-label="Кубик урона"></select><input type="number" id="d" value="1" min="0" max="100"></span></div>
+<div class="row"><label for="d">Урон</label><span class="pair"><select id="dd" aria-label="Кубик урона"></select><select id="d"></select></span></div>
 <div class="row"><label for="melta">Melta</label><select id="melta"></select></div>
 <label class="chk"><input type="checkbox" id="tor">Torrent</label>
 <label class="chk"><input type="checkbox" id="rd">Рерол урона</label>
@@ -77,7 +86,7 @@ small{display:block;margin-top:12px}
 <div class="row"><label for="hmode">Что перебрасывать</label><select id="hmode"></select></div>
 </fieldset>
 <fieldset><legend>Пробитие</legend>
-<div class="row"><label for="T">Стойкость (T)</label><input type="number" id="T" value="4" min="1" max="99"></div>
+<div class="row"><label for="T">Стойкость (T)</label><select id="T"></select></div>
 <div class="row"><label for="wm">Модификатор</label><select id="wm"></select></div>
 <div class="row"><span>To wound</span><b id="wt"></b></div>
 <div class="row"><label for="wc">Крит на (Anti)</label><select id="wc"></select></div>
@@ -87,8 +96,8 @@ small{display:block;margin-top:12px}
 <div class="row"><label for="wmode">Что перебрасывать</label><select id="wmode"></select></div>
 </fieldset>
 <fieldset><legend>Противник</legend>
-<div class="row"><label for="size">Моделей в отряде</label><input type="number" id="size" value="10" min="1" max="200"></div>
-<div class="row"><label for="w">Вундов у модели</label><input type="number" id="w" value="2" min="1" max="100"></div>
+<div class="row"><label for="size">Моделей в отряде</label><select id="size"></select></div>
+<div class="row"><label for="w">Вундов у модели</label><select id="w"></select></div>
 <div class="row"><label for="sv">Сейв</label><select id="sv"></select></div>
 <div class="row"><label for="inv">Инвуль</label><select id="inv"></select></div>
 <div class="row"><label for="fnp">Feel No Pain</label><select id="fnp"></select></div>
@@ -129,6 +138,9 @@ const mods=[[-1,'-1'],[0,'Нет'],[1,'+1']];
 const MAN={h:false,w:false}; // режим переброса выбран вручную
 const nums=a=>[[0,'Нет'],...a.map(v=>[v,v])];
 fill('nd',dice,'0');fill('dd',dice,'0');
+const rng=(a,b)=>Array.from({length:b-a+1},(_,i)=>[a+i,a+i]);
+fill('models',rng(1,30),5);fill('n',rng(0,30),2);fill('S',rng(1,30),4);fill('T',rng(1,30),4);
+fill('size',rng(1,30),10);fill('w',rng(1,30),2);fill('d',rng(0,30),1);
 fill('blast',nums([1,2,3,4]),0);fill('rf',nums([1,2,3,4]),0);fill('melta',nums([1,2,3,4]),0);
 fill('ap',[0,1,2,3,4,5].map(v=>[v,v?'-'+v:'0']),0);
 fill('ht',plus([2,3,4,5,6]),3);fill('wm',mods,0);
@@ -285,12 +297,12 @@ function calc(){
   $('hmode').disabled=!$('hfr').checked;
   $('wmode').disabled=!$('wfr').checked;
   const ids=['kills','total','avg','hits','wounds','sust','leth','devw','chN','chW','spread'];
-  const I={models:read('models',1,100),n:read('n',0,200),d:read('d',0,100),W:read('w',1,100),size:read('size',1,200),S:read('S',1,99),T:read('T',1,99),
+  const I={models:read('models',1,30),n:read('n',0,30),d:read('d',0,30),W:read('w',1,30),size:read('size',1,30),S:read('S',1,30),T:read('T',1,30),
     sv:+$('sv').value,inv:+$('inv').value,ap:+$('ap').value,fnp:+$('fnp').value,
     melta:+$('melta').value,att:$('nik').checked,en:$('enik').checked};
   const bad=m=>{for(const id of ids)$(id).textContent='—';$('sb1').hidden=$('sb2').hidden=true;$('note').textContent=m};
   if([I.models,I.n,I.d,I.W,I.size,I.S,I.T].includes(null))
-    return bad('Целые числа: модели 1–100, атаки 0–200, урон 0–100, вунды 1–100, отряд 1–200, S и T 1–99.');
+    return bad('Некорректные значения полей.');
   $('wt').textContent=Math.min(6,Math.max(2,woundBase(I.S,I.T)-(+$('wm').value)))+'+';
   I.counts=values($('nd').value,I.n+(+$('blast').value)*Math.floor(I.size/5)+(+$('rf').value));
   if((I.counts.length-1)*I.models>1000)return bad('Слишком много атак: максимум 1000 на отряд.');
@@ -325,6 +337,33 @@ function calc(){
 document.addEventListener('input',calc);
 document.addEventListener('change',calc);
 calc();
+// подсказка по установке: шаги зависят от системы и браузера
+(function(){
+  const ua=navigator.userAgent;
+  const ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const android=/Android/.test(ua),firefox=/Firefox|FxiOS/.test(ua),samsung=/SamsungBrowser/.test(ua);
+  const safariMac=!ios&&!android&&/Safari/.test(ua)&&!/Chrome|Chromium|Edg|OPR|Firefox/.test(ua);
+  const standalone=navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
+  if(standalone)return;
+  const btn=$('inst'),modal=$('hint');let deferred=null;
+  const steps=ios?['Нажмите «Поделиться» (квадрат со стрелкой вверх) в панели браузера.','Выберите «На экран „Домой“».','Нажмите «Добавить». Иконка «Свинорол» появится на домашнем экране, калькулятор будет работать без интернета.']
+   :android&&firefox?['Откройте меню браузера (⋮).','Выберите «Установить».']
+   :android&&samsung?['Откройте меню браузера (≡).','Выберите «Добавить страницу в», затем «Главный экран».']
+   :android?['Откройте меню браузера (⋮).','Выберите «Установить приложение» или «Добавить на главный экран».']
+   :safariMac?['В меню сверху выберите «Файл».','Нажмите «Добавить в Dock».']
+   :firefox?['Firefox на компьютере обычно не устанавливает сайты как приложения.','Добавьте страницу в закладки: после первого открытия калькулятор работает и без интернета.']
+   :['Нажмите значок установки справа в адресной строке.','Или откройте меню браузера (⋮ или …) и выберите «Установить Свинорол» (в Edge: «Приложения» → «Установить этот сайт как приложение»).'];
+  $('steps').innerHTML=steps.map(t=>'<li>'+t+'</li>').join('');
+  btn.hidden=false;
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e});
+  window.addEventListener('appinstalled',()=>{btn.hidden=true});
+  btn.onclick=()=>{
+    if(deferred){deferred.prompt();deferred=null;return}
+    modal.hidden=false;
+    $('arrow').hidden=!(/iPhone/.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS|GSA/.test(ua));
+  };
+  $('hintok').onclick=()=>{modal.hidden=true};
+})();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
