@@ -53,7 +53,11 @@ small{display:block;margin-top:12px}
  .sum{order:3;position:sticky;bottom:0;margin:0;padding:8px 12px}
  .big{font-size:2rem}
 }
-select.wide{width:min(15em,58vw)}
+select.wide,input[type=text]{width:min(15em,58vw)}
+input[type=text]{font:inherit;padding:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px}
+.res{margin:-2px 0 8px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.res button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0}
+.res button.on,.res button:hover{background:var(--acc);color:var(--bg)}
 button{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 button:disabled{opacity:.45}
 #wl{margin-top:8px}
@@ -72,6 +76,8 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 <div id="hint" hidden><div class="card"><b>Установка «Свинорол»</b><ol id="steps"></ol><button id="hintok">Понятно</button></div><div id="arrow" hidden>⬇</div></div>
 <div>
 <fieldset><legend>Атакующий юнит</legend>
+<div class="row"><label for="as">Поиск юнита</label><input type="text" id="as" class="wide" placeholder="Название" autocomplete="off" disabled></div>
+<div class="res" id="ar" hidden></div>
 <div class="row"><label for="af">Фракция</label><select id="af" class="wide" disabled></select></div>
 <div class="row"><label for="au">Юнит</label><select id="au" class="wide" disabled></select></div>
 <div class="row"><label for="aw">Оружие</label><select id="aw" class="wide" disabled></select></div>
@@ -111,6 +117,8 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 <div class="row"><label for="wmode">Что перебрасывать</label><select id="wmode"></select></div>
 </fieldset>
 <fieldset><legend>Противник</legend>
+<div class="row"><label for="ds">Поиск юнита</label><input type="text" id="ds" class="wide" placeholder="Название" autocomplete="off" disabled></div>
+<div class="res" id="dr" hidden></div>
 <div class="row"><label for="df">Фракция</label><select id="df" class="wide" disabled></select></div>
 <div class="row"><label for="du">Юнит</label><select id="du" class="wide" disabled></select></div>
 <div class="row" id="dmrow" hidden><label for="dm">Модель</label><select id="dm" class="wide"></select></div>
@@ -492,7 +500,44 @@ function weaponState(w){
   o.wfr=!!k.twin;
   return o;
 }
+// ---------- поиск юнитов ----------
+let FN={},SIDX=[];
+const norm=t=>t.toLowerCase().replace(/[^a-z0-9а-яё]+/g,' ').trim();
+function search(q){
+  const n=norm(q),t=n.split(' ').filter(Boolean);
+  if(n.length<2)return[];
+  return SIDX.filter(x=>t.every(w=>x.k.includes(w)))
+    .sort((a,b)=>(b.k.startsWith(t[0])-a.k.startsWith(t[0]))||a.k.length-b.k.length)
+    .slice(0,8).map(x=>x.u);
+}
+function pick(p,u){
+  $(p+'f').value=u.f;fillUnits(p);
+  $(p+'u').value=u.i;
+  if(p==='a')fillWeapons();else fillModels();
+  calc();
+}
+for(const p of 'ad'){
+  const inp=$(p+'s'),res=$(p+'r');let list=[],cur=-1;
+  const close=()=>{res.hidden=true;cur=-1};
+  const render=()=>{
+    res.textContent='';
+    list.forEach((u,i)=>{const b=document.createElement('button');b.dataset.i=i;b.textContent=u.n+' — '+(FN[u.f]||'');if(i===cur)b.className='on';res.append(b)});
+    res.hidden=!list.length;
+  };
+  const choose=u=>{pick(p,u);inp.value=u.n;close()};
+  inp.addEventListener('input',()=>{list=search(inp.value);cur=-1;render()});
+  inp.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'){cur=Math.min(list.length-1,cur+1);render();e.preventDefault()}
+    else if(e.key==='ArrowUp'){cur=Math.max(0,cur-1);render();e.preventDefault()}
+    else if(e.key==='Enter'&&list.length){choose(list[Math.max(cur,0)]);e.preventDefault()}
+    else if(e.key==='Escape')close();
+  });
+  res.addEventListener('click',e=>{const i=e.target.dataset.i;if(i!==undefined)choose(list[+i])});
+  document.addEventListener('click',e=>{if(e.target!==inp&&!res.contains(e.target))close()});
+}
 function initPickers(){
+  FN=Object.fromEntries(DATA.f);SIDX=DATA.u.map(u=>({u,k:norm(u.n)}));
+  $('as').disabled=$('ds').disabled=false;
   for(const p of 'ad'){opts($(p+'f'),DATA.f);$(p+'f').disabled=$(p+'u').disabled=false;fillUnits(p)}
   $('aadd').disabled=false;
 }
