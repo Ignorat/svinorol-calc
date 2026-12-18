@@ -53,6 +53,14 @@ small{display:block;margin-top:12px}
  .sum{order:3;position:sticky;bottom:0;margin:0;padding:8px 12px}
  .big{font-size:2rem}
 }
+select.wide{width:min(15em,58vw)}
+button{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+button:disabled{opacity:.45}
+#wl{margin-top:8px}
+#wl .w{display:flex;gap:4px;margin:4px 0}
+#wl .wsel{flex:1;text-align:left}
+#wl .w.on .wsel{border:2px solid var(--acc);font-weight:700}
+footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity:.7;text-align:center}
 </style>
 </head>
 <body>
@@ -61,8 +69,15 @@ small{display:block;margin-top:12px}
 <button id="inst" hidden>Установить «Свинорол»</button>
 <div id="hint" hidden><div class="card"><b>Установка «Свинорол»</b><ol id="steps"></ol><button id="hintok">Понятно</button></div><div id="arrow" hidden>⬇</div></div>
 <div>
+<fieldset><legend>Атакующий юнит</legend>
+<div class="row"><label for="af">Фракция</label><select id="af" class="wide" disabled></select></div>
+<div class="row"><label for="au">Юнит</label><select id="au" class="wide" disabled></select></div>
+<div class="row"><label for="aw">Оружие</label><select id="aw" class="wide" disabled></select></div>
+<div class="row"><button id="aadd" disabled>Добавить оружие</button><button id="anew">Пустой профиль</button></div>
+<div id="wl"></div>
+</fieldset>
 <fieldset><legend>Атака</legend>
-<div class="row"><label for="models">Количество моделей</label><select id="models"></select></div>
+<div class="row"><label for="models">Моделей с этим оружием</label><select id="models"></select></div>
 <div class="row"><label for="n">Атак у каждой модели</label><span class="pair"><select id="nd" aria-label="Кубик атак"></select><select id="n"></select></span></div>
 <div class="row"><label for="S">Сила (S)</label><select id="S"></select></div>
 <div class="row"><label for="ap">AP</label><select id="ap"></select></div>
@@ -96,6 +111,9 @@ small{display:block;margin-top:12px}
 <div class="row"><label for="wmode">Что перебрасывать</label><select id="wmode"></select></div>
 </fieldset>
 <fieldset><legend>Противник</legend>
+<div class="row"><label for="df">Фракция</label><select id="df" class="wide" disabled></select></div>
+<div class="row"><label for="du">Юнит</label><select id="du" class="wide" disabled></select></div>
+<div class="row" id="dmrow" hidden><label for="dm">Модель</label><select id="dm" class="wide"></select></div>
 <div class="row"><label for="size">Моделей в отряде</label><select id="size"></select></div>
 <div class="row"><label for="w">Вундов у модели</label><select id="w"></select></div>
 <div class="row"><label for="sv">Сейв</label><select id="sv"></select></div>
@@ -127,6 +145,7 @@ small{display:block;margin-top:12px}
 </section>
 </div>
 </main>
+<footer>Powered by Wahapedia (wahapedia.ru). Warhammer 40,000 и связанные материалы принадлежат Games Workshop. <span id="ver"></span></footer>
 <script>
 const $=id=>document.getElementById(id);
 function fill(id,list,def){for(const [v,t] of list)$(id).add(new Option(t,v));$(id).value=def}
@@ -135,7 +154,7 @@ const dice=[['0','Нет'],...[3,6].flatMap(s=>[1,2,3,4,5,6].map(k=>[k+'d'+s,(k>
 const crits=[[6,'6'],...plus([5,4,3,2])];
 const modes=[['fail','Промахи'],['fish','Всё кроме крита']];
 const mods=[[-1,'-1'],[0,'Нет'],[1,'+1']];
-const MAN={h:false,w:false}; // режим переброса выбран вручную
+let MAN={h:false,w:false}; // режим переброса выбран вручную (у активного профиля)
 const nums=a=>[[0,'Нет'],...a.map(v=>[v,v])];
 fill('nd',dice,'0');fill('dd',dice,'0');
 const rng=(a,b)=>Array.from({length:b-a+1},(_,i)=>[a+i,a+i]);
@@ -156,6 +175,14 @@ const faces=[1,2,3,4,5,6];
 const NORM=faces.map(()=>1/6),NIK=[0,0,.01,.04,.15,.8];
 const woundBase=(S,T)=>S>=2*T?2:S>T?3:S===T?4:S*2<=T?6:5;
 const sum=a=>a.reduce((s,v)=>s+v,0);
+// поля, которые относятся к конкретному оружию (у каждого профиля свой набор)
+const WP=['models','nd','n','S','ap','blast','rf','dd','d','melta','tor','rd','ht','hc','sus','sx','let','h1r','hfr','hmode','wc','dev','w1r','wfr','wmode'];
+const CBX=['tor','rd','sus','let','h1r','hfr','dev','w1r','wfr'];
+let CUR=null; // профиль, который считается в данный момент
+const val=id=>CUR&&WP.includes(id)?CUR[id]:$(id).value;
+const chk=id=>CUR&&WP.includes(id)?!!CUR[id]:$(id).checked;
+const snap=()=>{const o={man:MAN};for(const id of WP)o[id]=CBX.includes(id)?$(id).checked:$(id).value;return o};
+const load=st=>{for(const id of WP){if(CBX.includes(id))$(id).checked=!!st[id];else $(id).value=st[id]}};
 const ge=(B,t)=>sum(B.slice(t-1)); // шанс выпасть t или выше
 function conv(a,b){
   const r=new Array(a.length+b.length-1).fill(0);
@@ -173,11 +200,11 @@ function values(die,add,B=NORM){
 }
 // варианты броска на попадание (p='h') или пробитие (p='w'): шанс крита и обычного успеха
 function options(p,B,free){
-  const ow=p==='h'&&$('ow').checked;
-  const t=ow?6:p==='w'?woundBase(+$('S').value,+$('T').value):+$('ht').value;
-  const m=p==='w'?+$('wm').value:0,c=ow?6:+$(p+'c').value;
-  const fr=!ow&&$(p+'fr').checked,r1=!ow&&$(p+'1r').checked;
-  if(p==='h'&&$('tor').checked)return[{crit:0,norm:1,mode:null}]; // Torrent: автопопадание
+  const ow=p==='h'&&chk('ow');
+  const t=ow?6:p==='w'?woundBase(+val('S'),+val('T')):+val('ht');
+  const m=p==='w'?+val('wm'):0,c=ow?6:+val(p+'c');
+  const fr=!ow&&chk(p+'fr'),r1=!ow&&chk(p+'1r');
+  if(p==='h'&&chk('tor'))return[{crit:0,norm:1,mode:null}]; // Torrent: автопопадание
   const isCrit=f=>f>=c;
   const ok=f=>isCrit(f)||(f>1&&(f===6||f+m>=t));
   const sets=fr?[['fail',faces.filter(f=>!ok(f))],['fish',faces.filter(f=>!isCrit(f))]]:[[null,r1?[1]:[]]];
@@ -186,36 +213,11 @@ function options(p,B,free){
     const q=faces.map((f,j)=>(re.includes(f)?0:B[j])+pr*B[j]);
     return{crit:sum(q.filter((_,j)=>isCrit(j+1))),
       norm:sum(q.filter((_,j)=>ok(j+1)&&!isCrit(j+1))),mode};
-  }).filter(o=>free||!fr||!MAN[p]||o.mode===$(p+'mode').value);
+  }).filter(o=>free||!fr||!CUR.man[p]||o.mode===val(p+'mode'));
 }
 function read(id,min,max){
-  const v=Number($(id).value);
-  return $(id).value!==''&&Number.isInteger(v)&&v>=min&&v<=max?v:null;
-}
-// распределение числа убитых моделей (0..C, C = весь отряд); null, если расчёт слишком тяжёлый
-function killDist(K,dmg,W,C){
-  const h=Math.ceil(W/2);let hv=0;
-  if(K.length*(C+1)*W*dmg.length>1.5e8)return null;
-  let st=Array.from({length:C+1},()=>new Float64Array(W));st[0][0]=1;
-  const out=new Array(C+1).fill(0);let left=1;
-  for(let k=0;k<K.length;k++){
-    st.forEach((a,c)=>{let m=0;for(const v of a)m+=v;out[c]+=K[k]*m});
-    if(C===1)for(let s=h;s<W;s++)hv+=K[k]*st[0][s];
-    left-=K[k];
-    if(left<1e-12)break;
-    const nx=Array.from({length:C+1},()=>new Float64Array(W));
-    for(let c=0;c<=C;c++)for(let s=0;s<W;s++){
-      const ps=st[c][s];if(ps<1e-15)continue;
-      if(c===C){nx[C][s]+=ps;continue}
-      for(let t=0;t<dmg.length;t++){
-        const p=ps*dmg[t];if(p<1e-18)continue;
-        if(s+t>=W)nx[c+1][0]+=p;else nx[c][s+t]+=p;
-      }
-    }
-    st=nx;
-  }
-  const pct=q=>{let cum=0;for(let c=0;c<=C;c++){cum+=out[c];if(cum>=q-1e-9)return c}return C};
-  return{half:out[1]+hv,out,mean:sum(out.map((p,c)=>p*c)),lo:pct(.1),hi:pct(.9)};
+  const x=val(id),v=Number(x);
+  return x!==''&&Number.isInteger(v)&&v>=min&&v<=max?v:null;
 }
 // полный расчёт; en = включён ли режим Николая у противника
 function model(I,en,free){
@@ -223,9 +225,9 @@ function model(I,en,free){
   const need=Math.min(I.sv?I.sv+I.ap:7,I.inv||7);
   const fail=1-ge(BE,need>6?7:Math.max(2,need));
   const take=I.fnp?1-ge(BE,I.fnp):1;
-  const ow=$('ow').checked;
-  const x=$('sus').checked&&!ow?+$('sx').value:0,dev=$('dev').checked;
-  const canLethal=$('let').checked&&!ow;
+  const ow=chk('ow');
+  const x=chk('sus')&&!ow?+val('sx'):0,dev=chk('dev');
+  const canLethal=chk('let')&&!ow;
   let best=null;
   for(const h of options('h',BA,free))
   for(const w of options('w',BA,free))
@@ -252,8 +254,8 @@ function model(I,en,free){
   let K=[1];
   for(let i=0;i<I.models;i++)K=conv(K,unit);
   // урон одной успешной атаки: рерол, Melta, FNP
-  const orig=values($('dd').value,I.d,I.att?NIK:NORM);let dv=orig;
-  if($('rd').checked&&$('dd').value!=='0'){
+  const orig=values(val('dd'),I.d,I.att?NIK:NORM);let dv=orig;
+  if(chk('rd')&&val('dd')!=='0'){
     const mean=sum(orig.map((p,v)=>p*v));let R=0;
     const kept=orig.map((p,v)=>{if(v<mean){R+=p;return 0}return p});
     dv=kept.map((p,v)=>p+R*orig[v]);
@@ -281,59 +283,215 @@ function model(I,en,free){
     });
     state=next;
   }
-  const kd=killDist(K,dmg,I.W,I.size);
   const N=I.models*sum(I.counts.map((p,c)=>p*c));
-  return{kills:kd?kd.mean:kills,kd,total:ok*avg,ok,avg,hits:N*(h.norm+h.crit*(1+x)),
+  return{kills,K,dmg,total:ok*avg,ok,avg,hits:N*(h.norm+h.crit*(1+x)),
     wounds:N*(roll*(w.crit+w.norm)+(lethal?h.crit:0)),
     sus:N*h.crit*x,leth:lethal?N*h.crit:0,devw:dev?N*roll*w.crit:0,
     lethalSkipped:canLethal&&!lethal,mh:h.mode,mw:w.mode};
 }
+// число убитых моделей по всем профилям оружия подряд (0..C, C = весь отряд); null, если расчёт слишком тяжёлый
+function killMulti(list,W,C){
+  let work=0;for(const {K,dmg} of list)work+=K.length*(C+1)*W*dmg.length;
+  if(work>1.5e8)return null;
+  const zero=()=>Array.from({length:C+1},()=>new Float64Array(W));
+  const step=(st,dmg)=>{
+    const nx=zero();
+    for(let c=0;c<=C;c++)for(let s=0;s<W;s++){
+      const ps=st[c][s];if(ps<1e-15)continue;
+      if(c===C){nx[C][s]+=ps;continue}
+      for(let t=0;t<dmg.length;t++){
+        const p=ps*dmg[t];if(p<1e-18)continue;
+        if(s+t>=W)nx[c+1][0]+=p;else nx[c][s+t]+=p;
+      }
+    }
+    return nx;
+  };
+  let st=zero();st[0][0]=1;
+  for(const {K,dmg} of list){
+    let cur=st;const acc=zero();let left=1;
+    for(let k=0;k<K.length;k++){
+      for(let c=0;c<=C;c++)for(let s=0;s<W;s++)acc[c][s]+=K[k]*cur[c][s];
+      left-=K[k];
+      if(left<1e-12)break;
+      cur=step(cur,dmg);
+    }
+    st=acc;
+  }
+  const out=st.map(a=>{let m=0;for(const v of a)m+=v;return m});
+  const h=Math.ceil(W/2);let hv=0;
+  if(C===1)for(let s=h;s<W;s++)hv+=st[0][s];
+  const pct=q=>{let cum=0;for(let c=0;c<=C;c++){cum+=out[c];if(cum>=q-1e-9)return c}return C};
+  return{half:out[1]+hv,out,mean:sum(out.map((p,c)=>p*c)),lo:pct(.1),hi:pct(.9)};
+}
+function buildI(){
+  const I={models:read('models',1,30),n:read('n',0,30),d:read('d',0,30),W:read('w',1,30),size:read('size',1,30),S:read('S',1,30),T:read('T',1,30),
+    sv:+val('sv'),inv:+val('inv'),ap:+val('ap'),fnp:+val('fnp'),melta:+val('melta'),att:chk('nik'),en:chk('enik')};
+  I.ok=![I.models,I.n,I.d,I.W,I.size,I.S,I.T].includes(null);
+  if(I.ok)I.counts=values(val('nd'),I.n+(+val('blast'))*Math.floor(I.size/5)+(+val('rf')));
+  return I;
+}
 const rnd=v=>Math.floor(v+0.2+1e-9); // от .8 вверх
 const totalDmg=r=>rnd(r.ok)*r.avg; // урон считается от округлённого числа успешных атак
+// ---------- профили оружия ----------
+const profiles=[];let active=0,DEF=null;
+function addProfile(name,over){
+  profiles[active].st=snap();
+  // нетронутый стартовый профиль заменяется первым добавленным оружием
+  const same=o=>JSON.stringify({...o,man:0});
+  const fresh=profiles.length===1&&profiles[0].name==='Профиль 1'&&same(profiles[0].st)===same(DEF);
+  const p={name,st:{...DEF,...over,man:{h:false,w:false}}};
+  if(fresh)profiles[0]=p;else profiles.push(p);
+  active=profiles.length-1;MAN=profiles[active].st.man;load(profiles[active].st);
+}
+function setActive(i){
+  profiles[active].st=snap();
+  active=i;MAN=profiles[i].st.man;load(profiles[i].st);
+}
 function calc(){
+  profiles[active].st=snap();
   const ow=$('ow').checked;
   $('hitset').disabled=ow||$('tor').checked;
   $('sx').disabled=!$('sus').checked;
   $('hmode').disabled=!$('hfr').checked;
   $('wmode').disabled=!$('wfr').checked;
   const ids=['kills','total','avg','hits','wounds','sust','leth','devw','chN','chW','spread'];
-  const I={models:read('models',1,30),n:read('n',0,30),d:read('d',0,30),W:read('w',1,30),size:read('size',1,30),S:read('S',1,30),T:read('T',1,30),
-    sv:+$('sv').value,inv:+$('inv').value,ap:+$('ap').value,fnp:+$('fnp').value,
-    melta:+$('melta').value,att:$('nik').checked,en:$('enik').checked};
-  const bad=m=>{for(const id of ids)$(id).textContent='—';$('sb1').hidden=$('sb2').hidden=true;$('note').textContent=m};
-  if([I.models,I.n,I.d,I.W,I.size,I.S,I.T].includes(null))
-    return bad('Некорректные значения полей.');
-  $('wt').textContent=Math.min(6,Math.max(2,woundBase(I.S,I.T)-(+$('wm').value)))+'+';
-  I.counts=values($('nd').value,I.n+(+$('blast').value)*Math.floor(I.size/5)+(+$('rf').value));
-  if((I.counts.length-1)*I.models>1000)return bad('Слишком много атак: максимум 1000 на отряд.');
-  const r=model(I,I.en),set=(id,v)=>$(id).textContent=rnd(v);
-  set('kills',r.kills);set('total',totalDmg(r));set('avg',r.avg);
-  set('hits',r.hits);set('wounds',r.wounds);set('sust',r.sus);set('leth',r.leth);set('devw',r.devw);
-  const rb=MAN.h||MAN.w?model(I,I.en,true):r;
+  const bad=m=>{for(const id of ids)$(id).textContent='—';$('sb1').hidden=$('sb2').hidden=true;renderList(null);$('note').textContent=m};
+  const att=$('nik').checked,en=$('enik').checked;
+  const Wd=read('w',1,30),size=read('size',1,30),S=read('S',1,30),T=read('T',1,30);
+  if([Wd,size,S,T].includes(null))return bad('Некорректные значения полей.');
+  $('wt').textContent=Math.min(6,Math.max(2,woundBase(+$('S').value,T)-(+$('wm').value)))+'+';
+  const R=[],R0=[];let rb=null,err=null;
+  try{
+    profiles.forEach((p,i)=>{
+      CUR=p.st;
+      const I=buildI();
+      if(!I.ok){err='Некорректные значения полей ('+p.name+').';return}
+      if((I.counts.length-1)*I.models>1000){err='Слишком много атак: максимум 1000 на профиль ('+p.name+').';return}
+      const r=model(I,en);R.push(r);
+      if(en)R0.push(model(I,false));
+      if(i===active)rb=MAN.h||MAN.w?model(I,en,true):r;
+    });
+  }finally{CUR=null}
+  if(err)return bad(err);
+  const sumR=(f,L=R)=>sum(L.map(f)),set=(id,v)=>$(id).textContent=rnd(v);
+  const tot=sumR(totalDmg),okAll=sumR(r=>r.ok);
+  const kd=killMulti(R.map(r=>({K:r.K,dmg:r.dmg})),Wd,size);
+  const kills=kd?kd.mean:sumR(r=>r.kills);
+  set('kills',kills);set('total',tot);set('avg',okAll>0?sumR(r=>r.ok*r.avg)/okAll:R[active].avg);
+  set('hits',sumR(r=>r.hits));set('wounds',sumR(r=>r.wounds));set('sust',sumR(r=>r.sus));set('leth',sumR(r=>r.leth));set('devw',sumR(r=>r.devw));
   for(const [p,m] of [['h',rb.mh],['w',rb.mw]]){
     const sel=$(p+'mode');
     if(m&&!MAN[p])sel.value=m;
     [...sel.options].forEach(o=>o.text=(o.value==='fail'?'Промахи':'Всё кроме крита')+(m&&o.value===m?' (лучший)':''));
   }
   const pc=p=>p>0&&p<.005?'<1%':p<1&&p>.995?'>99%':Math.round(p*100)+'%';
-  $('lch').textContent=I.size>1?'Шанс убить половину отряда':'Шанс снести половину вундов модели';
-  if(r.kd){
-    $('chN').textContent=pc(I.size>1?sum(r.kd.out.slice(Math.ceil(I.size/2))):r.kd.half);
-    $('chW').textContent=pc(r.kd.out[I.size]);
-    $('spread').textContent=r.kd.lo+'–'+r.kd.hi;
+  $('lch').textContent=size>1?'Шанс убить половину отряда':'Шанс снести половину вундов модели';
+  if(kd){
+    $('chN').textContent=pc(size>1?sum(kd.out.slice(Math.ceil(size/2))):kd.half);
+    $('chW').textContent=pc(kd.out[size]);
+    $('spread').textContent=kd.lo+'–'+kd.hi;
   }else for(const id of ['chN','chW','spread'])$(id).textContent='—';
-  $('lk').textContent=I.att?'Хрюкнул и убил':'Убито моделей';
-  $('lt').textContent=I.att?'Нахрюкал на суммарный урон':'Суммарный урон';
+  $('lk').textContent=att?'Хрюкнул и убил':'Убито моделей';
+  $('lt').textContent=att?'Нахрюкал на суммарный урон':'Суммарный урон';
   $('lavg').textContent='Урон на успешную атаку';
-  $('lh').textContent=I.att?'Хрюкнул и попал':'Попаданий';
-  $('lw').textContent=I.att?'Хрюкнул и пробил':'Пробитий';
-  $('sb1').hidden=$('sb2').hidden=!I.en;
-  if(I.en){const r0=model(I,false);set('savedm',Math.max(0,r0.kills-r.kills));set('savedw',Math.max(0,totalDmg(r0)-totalDmg(r)))}
+  $('lh').textContent=att?'Хрюкнул и попал':'Попаданий';
+  $('lw').textContent=att?'Хрюкнул и пробил':'Пробитий';
+  $('sb1').hidden=$('sb2').hidden=!en;
+  if(en){
+    const kd0=killMulti(R0.map(r=>({K:r.K,dmg:r.dmg})),Wd,size);
+    set('savedm',Math.max(0,(kd0?kd0.mean:sum(R0.map(r=>r.kills)))-kills));
+    set('savedw',Math.max(0,sum(R0.map(totalDmg))-tot));
+  }
+  renderList(R,tot);
   const notes=[];
   if(ow&&!$('tor').checked)notes.push('ПЕРЕСМОТР: попадание только на 6, без рероллов, сустов и леталов.');
-  if(r.lethalSkipped)notes.push('Выгоднее не использовать Lethal Hits.');
+  if(R[active].lethalSkipped)notes.push('Выгоднее не использовать Lethal Hits.');
   $('note').textContent=notes.join(' ');
 }
+function renderList(R,tot){
+  const wl=$('wl');wl.textContent='';
+  profiles.forEach((p,i)=>{
+    const row=document.createElement('div');row.className='w'+(i===active?' on':'');
+    const b=document.createElement('button');b.className='wsel';b.dataset.i=i;
+    const dmg=R?totalDmg(R[i]):0;
+    b.textContent=p.name+' ×'+p.st.models+(R?' — урон '+rnd(dmg)+(tot>0?' ('+Math.round(dmg/tot*100)+'%)':''):'');
+    row.append(b);
+    if(profiles.length>1){const x=document.createElement('button');x.className='wdel';x.dataset.i=i;x.textContent='✕';x.setAttribute('aria-label','Удалить');row.append(x)}
+    wl.append(row);
+  });
+}
+$('wl').addEventListener('click',e=>{
+  const t=e.target,i=+t.dataset.i;
+  if(t.className==='wsel')setActive(i);
+  else if(t.className==='wdel'){
+    profiles.splice(i,1);
+    active=i<active?active-1:Math.min(active,profiles.length-1);
+    MAN=profiles[active].st.man;load(profiles[active].st);
+  }else return;
+  calc();
+});
+// ---------- выбор юнитов из данных Wahapedia ----------
+let DATA=null;
+function opts(sel,list){sel.textContent='';for(const [v,t] of list)sel.add(new Option(t,v))}
+const unit=p=>DATA.u.find(u=>u.i===$(p+'u').value);
+function fillUnits(p){
+  opts($(p+'u'),DATA.u.filter(u=>u.f===$(p+'f').value).map(u=>[u.i,u.n]));
+  if(p==='a')fillWeapons();else fillModels();
+}
+function fillWeapons(){
+  const u=unit('a'),ws=u?u.w:[];
+  opts($('aw'),ws.map((w,i)=>[i,w.n+' ('+(w.t==='M'?'Melee':w.r||'-')+', A '+w.a+', S '+(w.s||'-')+', AP '+(w.ap?'-'+w.ap:0)+', D '+w.d+')']));
+  $('aw').disabled=!ws.length;
+}
+function fillModels(){
+  const u=unit('d'),ms=u?u.m:[];
+  opts($('dm'),ms.map((m,i)=>[i,m[0]]));$('dmrow').hidden=ms.length<2;
+  applyDefender();
+}
+function applyDefender(){
+  const u=unit('d'),m=u&&u.m[+$('dm').value||0];
+  if(!m)return;
+  const c=(v,a,b)=>Math.min(b,Math.max(a,v)),sv=v=>v>=2&&v<=6?v:0;
+  $('T').value=c(m[1],1,30);$('sv').value=sv(m[2]);$('inv').value=sv(m[3]);$('w').value=c(m[4],1,30);
+  $('fnp').value=u.fnp>=3&&u.fnp<=6?u.fnp:0;$('size').value=c(u.sz[0],1,30);
+  calc();
+}
+function parseDice(v){
+  v=String(v).replace(/\s/g,'').toLowerCase();
+  const m=v.match(/^(\d*)d([36])(?:\+(\d+))?$/);
+  if(m)return[Math.min(6,+m[1]||1)+'d'+m[2],Math.min(30,+m[3]||0)];
+  return['0',Math.min(30,parseInt(v)||0)];
+}
+function weaponState(w){
+  const k=w.k||{},o={models:1};
+  [o.nd,o.n]=parseDice(w.a);[o.dd,o.d]=parseDice(w.d);
+  if(w.s>0)o.S=Math.min(30,w.s);
+  o.ap=Math.min(5,w.ap||0);
+  if(w.bs>0)o.ht=Math.min(6,Math.max(2,w.bs));
+  o.tor=!!k.tor;o.sus=!!k.sus;o.sx=Math.min(3,k.sus||1);o.let=!!k.let;o.dev=!!k.dev;
+  o.blast=Math.min(4,k.blast||0);o.rf=Math.min(4,k.rf||0);o.melta=Math.min(4,k.melta||0);
+  o.wfr=!!k.twin;
+  return o;
+}
+function initPickers(){
+  for(const p of 'ad'){opts($(p+'f'),DATA.f);$(p+'f').disabled=$(p+'u').disabled=false;fillUnits(p)}
+  $('aadd').disabled=false;
+}
+$('af').addEventListener('change',()=>fillUnits('a'));
+$('au').addEventListener('change',fillWeapons);
+$('df').addEventListener('change',()=>fillUnits('d'));
+$('du').addEventListener('change',fillModels);
+$('dm').addEventListener('change',applyDefender);
+$('aadd').onclick=()=>{
+  const u=unit('a'),w=u&&u.w[+$('aw').value];
+  if(!w)return;
+  addProfile(w.n,weaponState(w));calc();
+};
+$('anew').onclick=()=>{addProfile('Профиль '+(profiles.length+1),{models:1});calc()};
+DEF=snap();profiles.push({name:'Профиль 1',st:DEF});DEF={...DEF};
+fetch('data/units.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+  DATA=d;initPickers();$('ver').textContent='Данные: '+d.v+'.';calc();
+}).catch(()=>{$('ver').textContent='Данные юнитов недоступны (нет файла или интернета).'});
 document.addEventListener('input',calc);
 document.addEventListener('change',calc);
 calc();
