@@ -60,6 +60,8 @@ button:disabled{opacity:.45}
 #wl .w{display:flex;gap:4px;margin:4px 0}
 #wl .wsel{flex:1;text-align:left}
 #wl .w.on .wsel{border:2px solid var(--acc);font-weight:700}
+#wstats details{margin-top:10px}
+#wstats summary{font-weight:700;cursor:pointer;margin-bottom:6px}
 footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity:.7;text-align:center}
 </style>
 </head>
@@ -101,9 +103,7 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 <div class="row"><label for="hmode">Что перебрасывать</label><select id="hmode"></select></div>
 </fieldset>
 <fieldset><legend>Пробитие</legend>
-<div class="row"><label for="T">Стойкость (T)</label><select id="T"></select></div>
 <div class="row"><label for="wm">Модификатор</label><select id="wm"></select></div>
-<div class="row"><span>To wound</span><b id="wt"></b></div>
 <div class="row"><label for="wc">Крит на (Anti)</label><select id="wc"></select></div>
 <label class="chk"><input type="checkbox" id="dev">Дев вунды</label>
 <label class="chk"><input type="checkbox" id="w1r">Рерол копеек</label>
@@ -115,6 +115,8 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 <div class="row"><label for="du">Юнит</label><select id="du" class="wide" disabled></select></div>
 <div class="row" id="dmrow" hidden><label for="dm">Модель</label><select id="dm" class="wide"></select></div>
 <div class="row"><label for="size">Моделей в отряде</label><select id="size"></select></div>
+<div class="row"><label for="T">Стойкость (T)</label><select id="T"></select></div>
+<div class="row"><span>To wound</span><b id="wt"></b></div>
 <div class="row"><label for="w">Вундов у модели</label><select id="w"></select></div>
 <div class="row"><label for="sv">Сейв</label><select id="sv"></select></div>
 <div class="row"><label for="inv">Инвуль</label><select id="inv"></select></div>
@@ -141,6 +143,7 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 <dt>Леталы</dt><dd id="leth"></dd>
 <dt>Дев вунды</dt><dd id="devw"></dd>
 </dl>
+<div id="wstats"></div>
 <small id="note"></small>
 </section>
 </div>
@@ -355,7 +358,7 @@ function calc(){
   $('hmode').disabled=!$('hfr').checked;
   $('wmode').disabled=!$('wfr').checked;
   const ids=['kills','total','avg','hits','wounds','sust','leth','devw','chN','chW','spread'];
-  const bad=m=>{for(const id of ids)$(id).textContent='—';$('sb1').hidden=$('sb2').hidden=true;renderList(null);$('note').textContent=m};
+  const bad=m=>{for(const id of ids)$(id).textContent='—';$('sb1').hidden=$('sb2').hidden=true;renderList();$('wstats').textContent='';$('note').textContent=m};
   const att=$('nik').checked,en=$('enik').checked;
   const Wd=read('w',1,30),size=read('size',1,30),S=read('S',1,30),T=read('T',1,30);
   if([Wd,size,S,T].includes(null))return bad('Некорректные значения полей.');
@@ -402,22 +405,38 @@ function calc(){
     set('savedm',Math.max(0,(kd0?kd0.mean:sum(R0.map(r=>r.kills)))-kills));
     set('savedw',Math.max(0,sum(R0.map(totalDmg))-tot));
   }
-  renderList(R,tot);
+  renderList();renderStats(R,tot,att,Wd,size);
   const notes=[];
   if(ow&&!$('tor').checked)notes.push('ПЕРЕСМОТР: попадание только на 6, без рероллов, сустов и леталов.');
   if(R[active].lethalSkipped)notes.push('Выгоднее не использовать Lethal Hits.');
   $('note').textContent=notes.join(' ');
 }
-function renderList(R,tot){
+function renderList(){
   const wl=$('wl');wl.textContent='';
   profiles.forEach((p,i)=>{
     const row=document.createElement('div');row.className='w'+(i===active?' on':'');
     const b=document.createElement('button');b.className='wsel';b.dataset.i=i;
-    const dmg=R?totalDmg(R[i]):0;
-    b.textContent=p.name+' ×'+p.st.models+(R?' — урон '+rnd(dmg)+(tot>0?' ('+Math.round(dmg/tot*100)+'%)':''):'');
+    b.textContent=p.name+' ×'+p.st.models;
     row.append(b);
     if(profiles.length>1){const x=document.createElement('button');x.className='wdel';x.dataset.i=i;x.textContent='✕';x.setAttribute('aria-label','Удалить');row.append(x)}
     wl.append(row);
+  });
+}
+// полная статистика по каждому оружию (показывается, когда оружия больше одного)
+function renderStats(R,tot,att,Wd,size){
+  const box=$('wstats');box.textContent='';
+  if(profiles.length<2)return;
+  const L=att?['Хрюкнул и убил','Нахрюкал на суммарный урон','Хрюкнул и попал','Хрюкнул и пробил']:['Убито моделей','Суммарный урон','Попаданий','Пробитий'];
+  profiles.forEach((p,i)=>{
+    const r=R[i],kd=killMulti([{K:r.K,dmg:r.dmg}],Wd,size),dmg=totalDmg(r);
+    const rows=[[L[1],rnd(dmg)+(tot>0?' ('+Math.round(dmg/tot*100)+'%)':'')],[L[0],rnd(kd?kd.mean:r.kills)],
+      ['Урон на успешную атаку',rnd(r.avg)],[L[2],rnd(r.hits)],[L[3],rnd(r.wounds)],
+      ['Сусты',rnd(r.sus)],['Леталы',rnd(r.leth)],['Дев вунды',rnd(r.devw)]];
+    const d=document.createElement('details');d.open=true;
+    const sm=document.createElement('summary');sm.textContent=p.name+' ×'+p.st.models;d.append(sm);
+    const dl=document.createElement('dl');
+    for(const [k,v] of rows){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;dl.append(dt,dd)}
+    d.append(dl);box.append(d);
   });
 }
 $('wl').addEventListener('click',e=>{
