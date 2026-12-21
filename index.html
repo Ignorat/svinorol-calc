@@ -41,10 +41,14 @@ dd{margin:0;text-align:right;font-weight:700}
 small{display:block;margin-top:12px}
 [hidden]{display:none!important}
 #inst,#hintok{font:inherit;font-weight:700;padding:10px;border:0;border-radius:6px;background:var(--acc);color:var(--bg)}
-#inst{grid-column:1/-1}
+#inst,#howto{grid-column:1/-1}
 #hint{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:16px}
 #hint .card{background:var(--card);color:var(--ink);border-radius:8px;padding:16px;max-width:380px}
 #hint ol{padding-left:20px}#hint li{margin:8px 0}#hintok{width:100%}
+#how{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:16px}
+#how .card{background:var(--card);color:var(--ink);border-radius:8px;padding:16px;max-width:560px;max-height:85vh;overflow:auto}
+#how h3{margin:14px 0 4px;font-size:1rem}#how p{margin:4px 0}#how ul{padding-left:20px;margin:4px 0}#how li{margin:4px 0}#howok{width:100%;margin-top:12px}
+#hitset.off .row,#hitset.off label.chk:not(.keep){opacity:.45}
 #arrow{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 4px);text-align:center;font-size:44px;line-height:1;color:#fff;animation:bob 1s infinite alternate}
 @keyframes bob{to{transform:translateY(10px)}}
 @media(max-width:640px){
@@ -73,6 +77,55 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 <main>
 <h1>Калькулятор урона WH40k, 11-я редакция</h1>
 <button id="inst" hidden>Установить «Свинорол»</button>
+<button id="howto">Как пользоваться</button>
+<div id="how" hidden><div class="card">
+<b>Как пользоваться</b>
+<h3>1. Выберите атакующий юнит</h3>
+<p>Его можно найти как вручную, так и через поиск. Легенды тоже поддерживаются. Все характеристики подтянутся автоматически. При необходимости их можно редактировать.</p>
+<h3>2. Атакующий юнит</h3>
+<ul>
+<li>«Добавить оружие» создаёт профиль с характеристиками и правилами оружия из данных Wahapedia.</li>
+<li>В «Моделей с этим оружием» укажите, сколько моделей его несёт.</li>
+<li>Нажатие на оружие в списке открывает его настройки. ✕ удаляет оружие. «Пустой профиль» создаёт оружие, которое можно задать вручную.</li>
+<li>При двух и более видах оружия внизу появляется статистика по каждому: урон и его доля, убитые модели, попадания, пробития и остальное.</li>
+<li>ПЕРЕСМОТР (внизу блока): попадание только на 6, без рероллов и бонусов. Действует на всё выбранное оружие. Torrent главнее.</li>
+</ul>
+<h3>3. Атака</h3>
+<ul>
+<li>«Атак у каждой модели» и «Урон»: выберите кубик (D3, D6, 2D6 и так далее) и впишите число. Для D6+1 выберите D6+ и число 1.</li>
+<li>AP, Blast, Rapid Fire и Melta выбираются из списков. Rapid Fire и Melta считаются в действии (цель в половине дальности).</li>
+<li>Torrent отключает блок «Попадание»: все атаки попадают.</li>
+</ul>
+<h3>4. Попадание и пробитие</h3>
+<ul>
+<li>В To hit введите итоговое значение с учётом всех бонусов и штрафов. Бонусов к попаданию в калькуляторе нет.</li>
+<li>«Крит на» меняет значение, с которого бросок считается критическим. Для пробития это правило Anti.</li>
+<li>Сусты, Леталы и Дев вунды включаются галочками. У Сустов выбирается число доп. попаданий.</li>
+<li>«Рерол урона» перебрасывает кубик урона, если он ниже среднего.</li>
+<li>«Рерол копеек» перебрасывает единицы. «Полный рерол» перебрасывает всё выбранное. В «Что перебрасывать» калькулятор сам выбирает лучший вариант и помечает его «(лучший)». Другой вариант можно выбрать вручную для сравнения.</li>
+<li>«Модификатор» (−1 или +1) меняет бросок на пробитие. To wound считается из S и T и показывается в блоке «Противник».</li>
+</ul>
+<h3>5. Противник</h3>
+<ul>
+<li>Сейв считается с учётом AP. Если инвуль лучше, берётся он. Дев вунды игнорируют сейв и инвуль. FNP работает против всего урона.</li>
+<li>«Вундов у модели» нужны, чтобы не терять урон зря: лишний урон по одной модели сгорает.</li>
+</ul>
+<h3>6. Результаты</h3>
+<ul>
+<li>«Убито моделей» и «Суммарный урон» это средние значения.</li>
+<li>Ниже: урон на успешную атаку, попадания, пробития, сусты, леталы, дев вунды.</li>
+<li>«Шанс убить половину отряда», «Шанс уничтожить отряд» и «Разброс убитых (10–90%)» показывают, насколько результат может отличаться от среднего.</li>
+</ul>
+<h3>7. Режим Николая</h3>
+<p>ЗА КУБЫ ИЗВЕНИ НО ЛЕНДАК УБЕРАЙ</p>
+<p>В «Атаке» шансы на кубах такие: 6 — 80%, 5 — 15%, 4 — 4%, 3 — 1%. В «Противнике» те же шансы действуют на сейвах и FNP.</p>
+<h3>8. Прочее</h3>
+<ul>
+<li>Данные юнитов обновляются при подключении к интернету, без интернета берутся из последней загрузки. Дата версии данных стоит внизу страницы.</li>
+<li>Калькулятор можно установить на телефон кнопкой «Установить „Свинорол“».</li>
+</ul>
+<button id="howok">Понятно</button>
+</div></div>
 <div id="hint" hidden><div class="card"><b>Установка «Свинорол»</b><ol id="steps"></ol><button id="hintok">Понятно</button></div><div id="arrow" hidden>⬇</div></div>
 <div>
 <fieldset><legend>Атакующий юнит</legend>
@@ -83,8 +136,21 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 <div class="row"><label for="aw">Оружие</label><select id="aw" class="wide" disabled></select></div>
 <div class="row"><button id="aadd" disabled>Добавить оружие</button><button id="anew">Пустой профиль</button></div>
 <div id="wl"></div>
+<label class="chk"><input type="checkbox" id="ow"><b>ПЕРЕСМОТР</b></label>
+<label class="chk"><input type="checkbox" id="nik" class="pig">Режим Николая</label>
 </fieldset>
-<fieldset><legend>Атака</legend>
+<fieldset id="hitset"><legend>Попадание</legend>
+<div class="row"><label for="ht">To hit</label><select id="ht"></select></div>
+<div class="row"><label for="hc">Крит на</label><select id="hc"></select></div>
+<label class="chk"><input type="checkbox" id="sus">Сусты</label>
+<div class="row"><label for="sx">Доп. попаданий за крит</label><select id="sx"></select></div>
+<label class="chk keep"><input type="checkbox" id="rd">Рерол урона</label>
+<label class="chk"><input type="checkbox" id="let">Леталы</label>
+<label class="chk"><input type="checkbox" id="h1r">Рерол копеек</label>
+<label class="chk"><input type="checkbox" id="hfr">Полный рерол</label>
+<div class="row"><label for="hmode">Что перебрасывать</label><select id="hmode"></select></div>
+</fieldset>
+<fieldset id="atkset"><legend>Атака</legend>
 <div class="row"><label for="models">Моделей с этим оружием</label><select id="models"></select></div>
 <div class="row"><label for="n">Атак у каждой модели</label><span class="pair"><select id="nd" aria-label="Кубик атак"></select><select id="n"></select></span></div>
 <div class="row"><label for="S">Сила (S)</label><select id="S"></select></div>
@@ -94,21 +160,8 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 <div class="row"><label for="d">Урон</label><span class="pair"><select id="dd" aria-label="Кубик урона"></select><select id="d"></select></span></div>
 <div class="row"><label for="melta">Melta</label><select id="melta"></select></div>
 <label class="chk"><input type="checkbox" id="tor">Torrent</label>
-<label class="chk"><input type="checkbox" id="rd">Рерол урона</label>
-<label class="chk"><input type="checkbox" id="ow"><b>ПЕРЕСМОТР</b></label>
-<label class="chk"><input type="checkbox" id="nik" class="pig">Режим Николая</label>
 </fieldset>
-<fieldset id="hitset"><legend>Попадание</legend>
-<div class="row"><label for="ht">To hit</label><select id="ht"></select></div>
-<div class="row"><label for="hc">Крит на</label><select id="hc"></select></div>
-<label class="chk"><input type="checkbox" id="sus">Сусты</label>
-<div class="row"><label for="sx">Доп. попаданий за крит</label><select id="sx"></select></div>
-<label class="chk"><input type="checkbox" id="let">Леталы</label>
-<label class="chk"><input type="checkbox" id="h1r">Рерол копеек</label>
-<label class="chk"><input type="checkbox" id="hfr">Полный рерол</label>
-<div class="row"><label for="hmode">Что перебрасывать</label><select id="hmode"></select></div>
-</fieldset>
-<fieldset><legend>Пробитие</legend>
+<fieldset id="wset"><legend>Пробитие</legend>
 <div class="row"><label for="wm">Модификатор</label><select id="wm"></select></div>
 <div class="row"><label for="wc">Крит на (Anti)</label><select id="wc"></select></div>
 <label class="chk"><input type="checkbox" id="dev">Дев вунды</label>
@@ -116,7 +169,7 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 <label class="chk"><input type="checkbox" id="wfr">Полный рерол</label>
 <div class="row"><label for="wmode">Что перебрасывать</label><select id="wmode"></select></div>
 </fieldset>
-<fieldset><legend>Противник</legend>
+<fieldset id="enset"><legend>Противник</legend>
 <div class="row"><label for="ds">Поиск юнита</label><input type="text" id="ds" class="wide" placeholder="Название" autocomplete="off" disabled></div>
 <div class="res" id="dr" hidden></div>
 <div class="row"><label for="df">Фракция</label><select id="df" class="wide" disabled></select></div>
@@ -133,13 +186,13 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 </fieldset>
 </div>
 <div class="right">
-<section class="sum" aria-live="polite">
+<section class="sum" id="sumbox" aria-live="polite">
 <div><div class="cap" id="lk"></div><div class="big" id="kills"></div></div>
 <div><div class="cap" id="lt"></div><div class="big" id="total"></div></div>
 <div id="sb1" hidden><div class="cap">Хрюкнул и засейвил моделей</div><div class="big" id="savedm"></div></div>
 <div id="sb2" hidden><div class="cap">Хрюкнул и засейвил вундов</div><div class="big" id="savedw"></div></div>
 </section>
-<section class="det">
+<section class="det" id="detbox">
 <dl>
 <dt id="lavg"></dt><dd id="avg"></dd>
 <dt id="lh"></dt><dd id="hits"></dd>
@@ -154,6 +207,7 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 <div id="wstats"></div>
 <small id="note"></small>
 </section>
+<section id="empty" hidden>Добавьте оружие в блоке «Атакующий юнит», чтобы увидеть расчёт.</section>
 </div>
 </main>
 <footer>Powered by Wahapedia (wahapedia.ru). Warhammer 40,000 и связанные материалы принадлежат Games Workshop. <span id="ver"></span></footer>
@@ -346,7 +400,7 @@ const totalDmg=r=>rnd(r.ok)*r.avg; // урон считается от окру�
 // ---------- профили оружия ----------
 const profiles=[];let active=0,DEF=null;
 function addProfile(name,over){
-  profiles[active].st=snap();
+  if(profiles.length)profiles[active].st=snap();
   // нетронутый стартовый профиль заменяется первым добавленным оружием
   const same=o=>JSON.stringify({...o,man:0});
   const fresh=profiles.length===1&&profiles[0].name==='Профиль 1'&&same(profiles[0].st)===same(DEF);
@@ -359,11 +413,16 @@ function setActive(i){
   active=i;MAN=profiles[i].st.man;load(profiles[i].st);
 }
 function calc(){
+  const has=profiles.length>0;
+  for(const id of ['atkset','hitset','wset','enset'])$(id).disabled=!has;
+  $('sumbox').hidden=$('detbox').hidden=!has;$('empty').hidden=has;
+  if(!has){renderList();$('wstats').textContent='';return}
   profiles[active].st=snap();
-  const ow=$('ow').checked;
-  $('hitset').disabled=ow||$('tor').checked;
-  $('sx').disabled=!$('sus').checked;
-  $('hmode').disabled=!$('hfr').checked;
+  const ow=$('ow').checked,off=ow||$('tor').checked;
+  $('hitset').classList.toggle('off',off);
+  for(const id of ['ht','hc','sus','sx','let','h1r','hfr','hmode'])$(id).disabled=off;
+  $('sx').disabled=off||!$('sus').checked;
+  $('hmode').disabled=off||!$('hfr').checked;
   $('wmode').disabled=!$('wfr').checked;
   const ids=['kills','total','avg','hits','wounds','sust','leth','devw','chN','chW','spread'];
   const bad=m=>{for(const id of ids)$(id).textContent='—';$('sb1').hidden=$('sb2').hidden=true;renderList();$('wstats').textContent='';$('note').textContent=m};
@@ -426,7 +485,7 @@ function renderList(){
     const b=document.createElement('button');b.className='wsel';b.dataset.i=i;
     b.textContent=p.name+' ×'+p.st.models;
     row.append(b);
-    if(profiles.length>1){const x=document.createElement('button');x.className='wdel';x.dataset.i=i;x.textContent='✕';x.setAttribute('aria-label','Удалить');row.append(x)}
+    {const x=document.createElement('button');x.className='wdel';x.dataset.i=i;x.textContent='✕';x.setAttribute('aria-label','Удалить');row.append(x)}
     wl.append(row);
   });
 }
@@ -452,8 +511,10 @@ $('wl').addEventListener('click',e=>{
   if(t.className==='wsel')setActive(i);
   else if(t.className==='wdel'){
     profiles.splice(i,1);
-    active=i<active?active-1:Math.min(active,profiles.length-1);
-    MAN=profiles[active].st.man;load(profiles[active].st);
+    if(profiles.length){
+      active=i<active?active-1:Math.min(active,profiles.length-1);
+      MAN=profiles[active].st.man;load(profiles[active].st);
+    }else active=0;
   }else return;
   calc();
 });
@@ -546,6 +607,9 @@ $('au').addEventListener('change',fillWeapons);
 $('df').addEventListener('change',()=>fillUnits('d'));
 $('du').addEventListener('change',fillModels);
 $('dm').addEventListener('change',applyDefender);
+$('howto').onclick=()=>{$('how').hidden=false};
+$('howok').onclick=()=>{$('how').hidden=true};
+$('how').onclick=e=>{if(e.target===$('how'))$('how').hidden=true};
 $('aadd').onclick=()=>{
   const u=unit('a'),w=u&&u.w[+$('aw').value];
   if(!w)return;
