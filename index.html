@@ -62,6 +62,8 @@ body:not(.sim) #simpane{display:none}
 #simclose{position:absolute;top:8px;right:8px;width:36px;height:36px;padding:0;z-index:2}
 #simsum{font-size:.9rem;margin-bottom:6px}
 #simpig{font-weight:700}
+#sim .wb{margin:6px 0 0}
+#sim .wh{font-weight:700;border-left:3px solid var(--acc);padding-left:6px;margin-bottom:2px}
 #sim .st{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
 #sim .d{display:inline-block;min-width:1.7em;text-align:center;margin:1px;border:1px solid var(--line);border-radius:4px;font-size:.8rem}
 #sim .d.c{background:var(--acc);color:var(--bg);font-weight:700}#sim .d.m{opacity:.4}
@@ -158,6 +160,7 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 <ul>
 <li>Вкладка «Бросок кубов» использует те же поля. Вместо статистики там кнопка «Кинуть кубы». Окно начинается с краткой справки: оружие и характеристики атакующего, противник и его T, W, Sv, Inv, число моделей.</li>
 <li>Кубы бросаются по шагам: «Кинуть атаки» (если количество атак задано кубом, по броску на каждую модель), «Попасть», «Пробить», «Откинуть сейвы», «Кинуть урон» (если урон задан кубом), «FNP» (если он есть у противника). В конце выводится итог.</li>
+<li>Если выбрано несколько видов оружия, каждый шаг показывает кубы и цифры отдельно по каждому оружию, внизу блок «Всего». В итоге убитая модель засчитывается оружию, которое её добило.</li>
 <li>Каждый куб перебрасывается не больше одного раза. «Бросить заново» запускает новый бросок. ✕ закрывает окно.</li>
 <li>«Хрюкнуть» рядом с кнопкой делает именно этот бросок с шансами: 6 — 60%, 5 — 25%, 4 — 5%, 3 — 5%, 2 — 4%, 1 — 1%. Можно на любом шаге или ни разу.</li>
 </ul>
@@ -813,19 +816,28 @@ function totals(){
   T.hits=add(P=>P.hits);T.let=add(P=>P.la);T.sus=add(P=>P.ex);T.wounds=add(P=>P.woundsOK);T.devw=add(P=>P.devw);
   T.saved=add(P=>P.saved);T.rolled=add(P=>P.sf.length);T.prev=add(P=>P.prev||0);
   let cur=0,kills=0,dmg=0;
-  for(const P of S)for(const e of P.dm){dmg+=e.net;cur+=e.net;if(cur>=SIM.W){kills++;cur=0}}
-  T.dmg=dmg;T.kills=Math.min(kills,SIM.size);
+  for(const P of S){
+    P.k=0;
+    for(const e of P.dm){dmg+=e.net;cur+=e.net;if(cur>=SIM.W){cur=0;if(kills<SIM.size){kills++;P.k++}}} // убийство засчитывается оружию, нанёсшему добивающий удар
+  }
+  T.dmg=dmg;T.kills=kills;
   return T;
 }
-function addStep(title,lines,list){
+function addStep(title,blocks){
   const d=document.createElement('div');d.className='st';
   const h=document.createElement('b');h.textContent=title;d.append(h);
-  for(const t of lines){const p=document.createElement('div');p.textContent=t;d.append(p)}
-  if(list&&list.length){
-    const c=document.createElement('div');
-    list.slice(0,240).forEach(x=>{const s=document.createElement('span');s.className='d '+x.k;s.textContent=x.rr?x.f0+'→'+x.f:x.f;c.append(s)});
-    if(list.length>240){const m=document.createElement('span');m.textContent=' …ещё '+(list.length-240);c.append(m)}
-    d.append(c);
+  for(const bl of blocks){
+    const w=document.createElement('div');w.className='wb';
+    if(bl.head){const t=document.createElement('div');t.className='wh';t.textContent=bl.head;w.append(t)}
+    for(const t of bl.lines||[]){const p=document.createElement('div');p.textContent=t;w.append(p)}
+    const list=bl.list||[];
+    if(list.length){
+      const c=document.createElement('div');
+      list.slice(0,240).forEach(x=>{const s=document.createElement('span');s.className='d '+x.k;s.textContent=x.rr?x.f0+'→'+x.f:x.f;c.append(s)});
+      if(list.length>240){const m=document.createElement('span');m.textContent=' …ещё '+(list.length-240);c.append(m)}
+      w.append(c);
+    }
+    d.append(w);
   }
   $('simlog').append(d);$('simscroll').scrollTop=$('simscroll').scrollHeight;
 }
@@ -854,67 +866,82 @@ function setButtons(){
 function startSim(){
   $('simlog').textContent='';summary();
   const err=setupSim();
-  if(err){addStep('Ошибка',[err]);$('simgo').hidden=$('simpig').hidden=true;return}
+  if(err){addStep('Ошибка',[{lines:[err]}]);$('simgo').hidden=$('simpig').hidden=true;return}
   $('simgo').hidden=false;
   const S=SIM.P;
   SIM.steps=[...(S.some(P=>P.nd!=='0')?['atk']:[]),'hit','wound','save',...(S.some(P=>P.dd!=='0')?['dmg']:[]),...(S[0].fnp>0?['fnp']:[])];
   SIM.i=0;setButtons();
 }
 function finish(){
-  const S=SIM.P,T=totals(),L=[['Попаданий',T.hits]];
-  if(S.some(P=>P.lethal))L.push(['Леталы',T.let]);
-  if(S.some(P=>P.x>0))L.push(['Сусты',T.sus]);
-  L.push(['Пробитий',T.wounds]);
-  if(S.some(P=>P.dev))L.push(['Дев вунды',T.devw]);
-  L.push(['Сейвов откинуто',T.saved+' из '+T.rolled]);
-  if(S[0].fnp>0)L.push(['FNP откинуто',T.prev]);
-  L.push(['Урон суммарный',T.dmg],['Моделей убито',T.kills]);
-  addStep('Итог',L.map(([k,v])=>k+': '+v));
+  const S=SIM.P,T=totals(),multi=S.length>1,fnp=S[0].fnp>0;
+  const fin=(o,f)=>{
+    const L=[['Попаданий',o.hits]];
+    if(f.lethal)L.push(['Леталы',o.let]);
+    if(f.sus)L.push(['Сусты',o.sus]);
+    L.push(['Пробитий',o.wounds]);
+    if(f.dev)L.push(['Дев вунды',o.devw]);
+    L.push(['Сейвов откинуто',o.saved+' из '+o.rolled]);
+    if(fnp)L.push(['FNP откинуто',o.prev]);
+    L.push(['Урон суммарный',o.dmg],['Моделей убито',o.kills]);
+    return L.map(([k,v])=>k+': '+v);
+  };
+  const blocks=multi?S.map(P=>({head:P.name+' ×'+P.models,lines:fin({hits:P.hits,let:P.la,sus:P.ex,wounds:P.woundsOK,devw:P.devw,saved:P.saved,rolled:P.sf.length,
+    prev:P.prev||0,dmg:sum(P.dm.map(e=>e.net)),kills:P.k||0},{lethal:P.lethal,sus:P.x>0,dev:P.dev})})):[];
+  blocks.push({head:multi?'Всего':'',lines:fin(T,{lethal:S.some(P=>P.lethal),sus:S.some(P=>P.x>0),dev:S.some(P=>P.dev)})});
+  addStep('Итог',blocks);
 }
 // один шаг броска; pig = «Хрюкнуть»: все кубы этого броска с шансами PIG
 function runStep(pig){
   const n=SIM.steps[SIM.i];
   if(!n){startSim();return}
-  const S=SIM.P,keep=[SIM.BA,SIM.BE],tag=pig?' (хрюкнул)':'';
+  const S=SIM.P,keep=[SIM.BA,SIM.BE],tag=pig?' (хрюкнул)':'',multi=S.length>1;
+  const blk=fn=>S.map(P=>({head:multi?P.name+' ×'+P.models:'',...fn(P)}));
+  const tot=t=>multi?[{head:'Всего',lines:[t]}]:[];
+  const fnpStep=SIM.steps.includes('fnp');
   if(pig)SIM.BA=SIM.BE=PIG;
   try{
     if(n==='atk'){
       S.forEach(phaseAtk);
-      const lines=['Бросков на количество атак: '+sum(S.map(P=>P.mr.length)),'Всего атак: '+sum(S.map(P=>P.atk))];
-      if(S.length>1)for(const P of S)lines.push(P.name+': '+P.atk);
-      addStep('Количество атак'+tag,lines,S.flatMap(P=>P.mr));
+      addStep('Количество атак'+tag,[...blk(P=>({lines:(P.nd!=='0'?['Бросков на количество атак: '+P.mr.length]:[]).concat('Атак: '+P.atk),list:P.mr})),
+        ...tot('Атак: '+sum(S.map(P=>P.atk)))]);
     }else if(n==='hit'){
       if(!SIM.steps.includes('atk'))S.forEach(phaseAtk);
       S.forEach(phaseHit);
-      const all=S.flatMap(P=>P.hf),lines=[];
-      if(all.length)lines.push('Кубов: '+all.length+', перебросов: '+all.filter(x=>x.rr).length);
-      lines.push('Попаданий: '+sum(S.map(P=>P.hits)));
-      if(S.some(P=>P.lethal))lines.push('Леталы (автопробития): '+sum(S.map(P=>P.la)));
-      if(S.some(P=>P.x>0))lines.push('Сусты (доп. попадания): '+sum(S.map(P=>P.ex)));
-      if(S.some(P=>P.tor))lines.push('Torrent: попадания автоматические, кубы не бросаются.');
-      addStep('Попадания'+tag,lines,all);
+      addStep('Попадания'+tag,[...blk(P=>{
+        const L=[];
+        if(P.hf.length)L.push('Кубов: '+P.hf.length+', перебросов: '+P.hf.filter(x=>x.rr).length);
+        L.push('Попаданий: '+P.hits);
+        if(P.lethal)L.push('Леталы (автопробития): '+P.la);
+        if(P.x>0)L.push('Сусты (доп. попадания): '+P.ex);
+        if(P.tor)L.push('Torrent: попадания автоматические, кубы не бросаются.');
+        return{lines:L,list:P.hf};
+      }),...tot('Попаданий: '+sum(S.map(P=>P.hits)))]);
     }else if(n==='wound'){
       S.forEach(phaseWound);
-      const all=S.flatMap(P=>P.wf),la=sum(S.map(P=>P.la)),dv=sum(S.map(P=>P.devw));
-      const lines=['Кубов: '+all.length+', перебросов: '+all.filter(x=>x.rr).length,
-        'Пробитий: '+sum(S.map(P=>P.woundsOK))+(la>0?' (включая '+la+' автопробитий с этапа попаданий)':'')];
-      if(dv>0)lines.push('Дев вунды: '+dv);
-      addStep('Пробитие'+tag,lines,all);
+      addStep('Пробитие'+tag,[...blk(P=>{
+        const L=['Кубов: '+P.wf.length+', перебросов: '+P.wf.filter(x=>x.rr).length,
+          'Пробитий: '+P.woundsOK+(P.la>0?' (включая '+P.la+' автопробитий с этапа попаданий)':'')];
+        if(P.devw>0)L.push('Дев вунды: '+P.devw);
+        return{lines:L,list:P.wf};
+      }),...tot('Пробитий: '+sum(S.map(P=>P.woundsOK)))]);
     }else if(n==='save'){
       S.forEach(phaseSave);
       if(!SIM.steps.includes('dmg'))S.forEach(phaseDamage); // урон без кубов считается сразу
-      const all=S.flatMap(P=>P.sf);
-      addStep('Сейвы'+tag,['Сейвов откинуто: '+sum(S.map(P=>P.saved))+' из '+all.length],all);
+      addStep('Сейвы'+tag,[...blk(P=>({lines:['Сейвов откинуто: '+P.saved+' из '+P.sf.length],list:P.sf})),
+        ...tot('Сейвов откинуто: '+sum(S.map(P=>P.saved))+' из '+sum(S.map(P=>P.sf.length)))]);
     }else if(n==='dmg'){
       S.forEach(phaseDamage);
-      const chips=S.flatMap(P=>P.dd!=='0'?P.dm.map(e=>({f:e.d,f0:e.f0,rr:e.rr,k:'h'})):[]);
-      const lines=['Бросков урона: '+chips.length];
-      if(S.some(P=>P.rd))lines.push('Перебросов: '+chips.filter(x=>x.rr).length);
-      lines.push('Урон'+(SIM.steps.includes('fnp')?' (до FNP)':'')+': '+sum(S.map(P=>sum(P.dm.map(e=>e.d)))));
-      addStep('Урон'+tag,lines,chips);
+      const lbl='Урон'+(fnpStep?' (до FNP)':'')+': ';
+      addStep('Урон'+tag,[...blk(P=>{
+        const dice=P.dd!=='0',L=[];
+        if(dice)L.push('Бросков урона: '+P.dm.length);
+        if(dice&&P.rd)L.push('Перебросов: '+P.dm.filter(e=>e.rr).length);
+        L.push(lbl+sum(P.dm.map(e=>e.d)));
+        return{lines:L,list:dice?P.dm.map(e=>({f:e.d,f0:e.f0,rr:e.rr,k:'h'})):[]};
+      }),...tot(lbl+sum(S.map(P=>sum(P.dm.map(e=>e.d)))))]);
     }else if(n==='fnp'){
       S.forEach(phaseFnp);
-      addStep('FNP'+tag,['FNP откинуто: '+sum(S.map(P=>P.prev))]);
+      addStep('FNP'+tag,[...blk(P=>({lines:['FNP откинуто: '+P.prev]})),...tot('FNP откинуто: '+sum(S.map(P=>P.prev)))]);
     }
   }finally{SIM.BA=keep[0];SIM.BE=keep[1]}
   SIM.i++;
