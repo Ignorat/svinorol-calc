@@ -13,8 +13,12 @@ jobs:
       - name: Download CSV
         run: |
           mkdir -p raw
-          for f in Factions Datasheets Datasheets_models Datasheets_wargear Datasheets_abilities Datasheets_unit_composition Last_update; do
+          for f in Factions Datasheets Datasheets_models Datasheets_wargear Datasheets_abilities Datasheets_unit_composition Abilities Last_update; do
             curl -fsSL -A "Mozilla/5.0 (svinorol-calc data updater)" "https://wahapedia.ru/wh40k11ed/$f.csv" -o "raw/$f.csv"
+          done
+          # необязательные файлы: без них даташит просто беднее
+          for f in Datasheets_keywords Datasheets_options Datasheets_models_cost Datasheets_leader; do
+            curl -fsSL -A "Mozilla/5.0 (svinorol-calc data updater)" "https://wahapedia.ru/wh40k11ed/$f.csv" -o "raw/$f.csv" || echo "skip $f"
           done
       - name: Build units.json
         run: python3 tools/build_data.py raw data/units.json
@@ -22,5 +26,5 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
-          git add data/units.json
+          git add data/units.json data/sheets.json
           git diff --cached --quiet || (git commit -m "Update Wahapedia data" && git push)
