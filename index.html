@@ -68,6 +68,15 @@ body:not(.sim) #simpane{display:none}
 #simbtns{display:flex;gap:8px;margin-top:12px}#simbtns button{flex:1}
 #simgo{background:var(--acc);color:var(--bg);font-weight:700}
 @media(max-width:640px){#simpane{order:3;position:sticky;bottom:0;margin:0;padding:8px 12px}}
+#ds{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:16px}
+#ds .card{position:relative;background:var(--card);color:var(--ink);border-radius:8px;padding:16px;width:min(780px,100%);overflow:hidden}
+#dsscroll{max-height:calc(88vh - 32px);overflow:auto}
+#dsclose{position:absolute;top:8px;right:8px;width:36px;height:36px;padding:0;z-index:2}
+#ds h2{margin:0 44px 2px 0;font-size:1.3rem}#ds h3{margin:14px 0 4px;font-size:1rem;border-bottom:1px solid var(--line)}
+#ds .sub{font-size:.85rem;opacity:.8}#ds .tx{white-space:pre-line;font-size:.85rem;margin:2px 0 6px}
+#ds .scr{overflow-x:auto}#ds table{border-collapse:collapse;width:100%;font-size:.8rem}
+#ds th,#ds td{border:1px solid var(--line);padding:3px 5px;text-align:left;vertical-align:top}#ds th{background:var(--bg)}
+.row.wrap{flex-wrap:wrap;justify-content:flex-start}
 #arrow{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 4px);text-align:center;font-size:44px;line-height:1;color:#fff;animation:bob 1s infinite alternate}
 @keyframes bob{to{transform:translateY(10px)}}
 @media(max-width:640px){
@@ -108,6 +117,7 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 <li>В «Моделей с этим оружием» укажите, сколько моделей его несёт.</li>
 <li>Нажатие на оружие в списке открывает его настройки. ✕ удаляет оружие. «Пустой профиль» создаёт оружие, которое можно задать вручную.</li>
 <li>При двух и более видах оружия внизу появляется статистика по каждому: урон и его доля, убитые модели, попадания, пробития и остальное.</li>
+<li>Кнопка «Даташит» открывает полную карточку выбранного юнита: характеристики, всё оружие, способности, ключевые слова, состав, опции и стоимость.</li>
 <li>ПЕРЕСМОТР (внизу блока): попадание только на 6, без рероллов и бонусов. Действует на всё выбранное оружие. Torrent главнее.</li>
 </ul>
 <h3>3. Атака</h3>
@@ -161,7 +171,7 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 <div class="row"><label for="af">Фракция</label><select id="af" class="wide" disabled></select></div>
 <div class="row"><label for="au">Юнит</label><select id="au" class="wide" disabled></select></div>
 <div class="row"><label for="aw">Оружие</label><select id="aw" class="wide" disabled></select></div>
-<div class="row"><button id="aadd" disabled>Добавить оружие</button><button id="anew">Пустой профиль</button></div>
+<div class="row wrap"><button id="aadd" disabled>Добавить оружие</button><button id="anew">Пустой профиль</button><button id="adata" disabled>Даташит</button></div>
 <div id="wl"></div>
 <label class="chk"><input type="checkbox" id="ow"><b>ПЕРЕСМОТР</b></label>
 <label class="chk"><input type="checkbox" id="nik" class="pig">Режим Николая</label>
@@ -237,6 +247,7 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 </section>
 <section id="empty" hidden>Добавьте оружие в блоке «Атакующий юнит», чтобы увидеть расчёт.</section>
 </div>
+<div id="ds" hidden><div class="card"><button id="dsclose" aria-label="Закрыть">✕</button><div id="dsscroll"><div id="dsbody"></div></div></div></div>
 <div id="sim" hidden><div class="card" id="simcard"><button id="simclose" aria-label="Закрыть">✕</button><div id="simscroll"><b class="ttl">Бросок кубов</b><div id="simsum"></div><div id="simlog"></div><div id="simbtns"><button id="simgo">Попасть</button><button id="simpig">Хрюкнуть</button></div></div></div></div>
 </main>
 <footer>Powered by Wahapedia (wahapedia.ru). Warhammer 40,000 и связанные материалы принадлежат Games Workshop. <span id="ver"></span></footer>
@@ -629,7 +640,7 @@ function initPickers(){
   FN=Object.fromEntries(DATA.f);SIDX=DATA.u.map(u=>({u,k:norm(u.n)}));
   $('as').disabled=$('ds').disabled=false;
   for(const p of 'ad'){opts($(p+'f'),DATA.f);$(p+'f').disabled=$(p+'u').disabled=false;fillUnits(p)}
-  $('aadd').disabled=false;
+  $('aadd').disabled=$('adata').disabled=false;
 }
 $('af').addEventListener('change',()=>fillUnits('a'));
 $('au').addEventListener('change',fillWeapons);
@@ -639,6 +650,58 @@ $('dm').addEventListener('change',applyDefender);
 $('howto').onclick=()=>{$('how').hidden=false};
 $('howok').onclick=()=>{$('how').hidden=true};
 $('how').onclick=e=>{if(e.target===$('how'))$('how').hidden=true};
+// ---------- даташит атакующего юнита ----------
+let SHEETS=null;
+const loadSheets=()=>SHEETS?Promise.resolve(SHEETS):fetch('data/sheets.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>SHEETS=d);
+function renderSheet(u,d){
+  const box=$('dsbody');box.textContent='';
+  const el=(tag,t,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(t!==undefined)e.textContent=t;return e};
+  const add=(tag,t,cls)=>{const e=el(tag,t,cls);box.append(e);return e};
+  const table=(head,rows)=>{
+    const w=el('div',undefined,'scr'),t=el('table'),tr=el('tr');
+    head.forEach(h=>tr.append(el('th',h)));t.append(tr);
+    rows.forEach(r=>{const x=el('tr');r.forEach(c=>x.append(el('td',c)));t.append(x)});
+    w.append(t);box.append(w);
+  };
+  add('h2',u.n);
+  add('div',(FN[u.f]||'')+(d&&d.ro?' · '+d.ro:''),'sub');
+  if(!d){add('div','Для этого юнита нет расширенных данных.','tx');return}
+  if(d.pt.length){add('h3','Стоимость');d.pt.forEach(p=>add('div',p[0]+(p[1]?' — '+p[1]:''),'tx'))}
+  add('h3','Характеристики');
+  table(['Модель','M','T','Sv','Inv','W','Ld','OC','Основа'],d.m.map(m=>[m[0],m[1],m[2],m[3],(m[4]&&m[4]!=='-'?m[4]:'—')+(m[5]?' ('+m[5]+')':''),m[6],m[7],m[8],m[9]]));
+  for(const [t,title,sk] of [['R','Дальнобойное оружие','BS'],['M','Ближний бой','WS']]){
+    const ws=d.w.filter(w=>w[2]===t);
+    if(!ws.length)continue;
+    add('h3',title);
+    table(['Оружие',t==='R'?'Дальн.':'',"A",sk,'S','AP','D','Правила'],ws.map(w=>[(w[0]?w[0]+': ':'')+w[1],t==='R'?w[3]:'',w[4],w[5],w[6],w[7],w[8],w[9]]));
+  }
+  if(d.ab.length){
+    add('h3','Способности');
+    d.ab.forEach(a=>{
+      add('div',(a[0]?a[0]+': ':'')+a[1]+(a[2]?' '+a[2]:'')+(a[4]?' ['+a[4]+']':'')).style.fontWeight='700';
+      if(a[3])add('div',a[3],'tx');
+    });
+  }
+  if(d.kw.length){
+    add('h3','Ключевые слова');
+    add('div',d.kw.filter(k=>!k[1]).map(k=>k[0]).join(', ')||'—','tx');
+    const fk=d.kw.filter(k=>k[1]).map(k=>k[0]);
+    if(fk.length)add('div','Фракционные: '+fk.join(', '),'tx');
+  }
+  const sec=(title,list)=>{if(list.length){add('h3',title);list.forEach(t=>add('div',t,'tx'))}};
+  sec('Состав отряда',d.co);sec('Снаряжение',d.lo?[d.lo]:[]);sec('Опции снаряжения',d.op);sec('Транспорт',d.tr?[d.tr]:[]);
+  if(d.dm[0]||d.dm[1])sec('Повреждённый профиль',[(d.dm[0]?'Осталось вундов: '+d.dm[0]+'\n':'')+d.dm[1]]);
+  if(d.ld.length)sec('Может вести отряды',[d.ld.join(', ')]);
+  if(d.lb.length)sec('Может вести лидер',[d.lb.join(', ')]);
+  if(d.u){const a=el('a','Открыть на Wahapedia');a.href=d.u;a.target='_blank';a.rel='noopener';const p=el('div');p.style.marginTop='10px';p.append(a);box.append(p)}
+}
+$('adata').onclick=()=>{
+  const u=unit('a');if(!u)return;
+  $('dsbody').textContent='Загрузка…';$('ds').hidden=false;
+  loadSheets().then(S=>renderSheet(u,S[u.i])).catch(()=>{$('dsbody').textContent='Даташит недоступен: нет файла sheets.json или интернета. Он создаётся при следующем обновлении данных.'});
+};
+$('dsclose').onclick=()=>{$('ds').hidden=true};
+$('ds').onclick=e=>{if(e.target===$('ds'))$('ds').hidden=true};
 $('aadd').onclick=()=>{
   const u=unit('a'),w=u&&u.w[+$('aw').value];
   if(!w)return;
