@@ -667,9 +667,9 @@ function spec(p,mode){
 function rollSet(B,sp,n){
   const out=[];
   for(let i=0;i<n;i++){
-    let f=d6(B),rr=false;
-    if(sp.re.includes(f)){f=d6(B);rr=true}
-    out.push({f,rr,k:sp.isCrit(f)?'c':sp.ok(f)?'h':'m'});
+    const f0=d6(B);let f=f0,rr=false;
+    if(sp.re.includes(f0)){f=d6(B);rr=true} // один переброс на куб, повторного нет
+    out.push({f,f0,rr,k:sp.isCrit(f)?'c':sp.ok(f)?'h':'m'});
   }
   return out;
 }
@@ -705,7 +705,7 @@ function phaseHit(P){
 function phaseWound(P){
   P.wf=rollSet(SIM.BA,P.ws,P.toW);
   const wc=cnt(P.wf,'c'),wn=cnt(P.wf,'h');
-  P.devw=P.dev?wc:0;P.woundsOK=wc+wn+P.la;P.toSave=wn+(P.dev?0:wc)+P.la;
+  P.wcrit=wc;P.devw=P.dev?wc:0;P.woundsOK=wc+wn+P.la;P.toSave=wn+(P.dev?0:wc)+P.la;
 }
 function phaseSave(P){
   P.sf=[];P.saved=0;
@@ -746,7 +746,7 @@ function addStep(title,lines,list){
   for(const t of lines){const p=document.createElement('div');p.textContent=t;d.append(p)}
   if(list&&list.length){
     const c=document.createElement('div');
-    list.slice(0,240).forEach(x=>{const s=document.createElement('span');s.className='d '+x.k;s.textContent=x.f;c.append(s)});
+    list.slice(0,240).forEach(x=>{const s=document.createElement('span');s.className='d '+x.k;s.textContent=x.rr?x.f0+'→'+x.f:x.f;c.append(s)});
     if(list.length>240){const m=document.createElement('span');m.textContent=' …ещё '+(list.length-240);c.append(m)}
     d.append(c);
   }
@@ -758,7 +758,12 @@ function startSim(){
   if(err){addStep('Ошибка',[err]);$('simgo').hidden=true;return}
   $('simgo').hidden=false;
   SIM.P.forEach(phaseHit);
-  const S=SIM.P,all=S.flatMap(P=>P.hf),lines=['Брошено кубов: '+all.length+' (перебросов: '+cnt(all.map(x=>({k:x.rr?'r':''})),'r')+')','Попаданий: '+sum(S.map(P=>P.hits))];
+  const S=SIM.P,all=S.flatMap(P=>P.hf),lines=[];
+  if(all.length)lines.push('Кубов: '+all.length+', перебросов: '+all.filter(x=>x.rr).length+'. Красные кубы — криты, «1→5» — переброс.');
+  lines.push('Попаданий: '+sum(S.map(P=>P.hits)));
+  if(all.length)lines.push('Критических попаданий: '+sum(S.map(P=>P.crit)));
+  if(S.some(P=>P.lethal))lines.push('Леталы (автопробития): '+sum(S.map(P=>P.la)));
+  if(S.some(P=>P.x>0))lines.push('Сусты (доп. попадания): '+sum(S.map(P=>P.ex)));
   if(S.some(P=>P.tor))lines.push('Torrent: попадания автоматические, кубы не бросаются.');
   addStep('Попадания',lines,all);
   SIM.stage=1;$('simgo').textContent='Пробить';
@@ -779,8 +784,10 @@ function advance(){
   const S=SIM.P;
   if(SIM.stage===1){
     S.forEach(phaseWound);
-    const all=S.flatMap(P=>P.wf),lines=['Брошено кубов: '+all.length,'Пробитий: '+sum(S.map(P=>P.woundsOK))];
-    if(S.some(P=>P.la>0))lines.push('Из них автоматических (Леталы): '+sum(S.map(P=>P.la)));
+    const all=S.flatMap(P=>P.wf),la=sum(S.map(P=>P.la));
+    const lines=['Кубов: '+all.length+', перебросов: '+all.filter(x=>x.rr).length,
+      'Пробитий: '+sum(S.map(P=>P.woundsOK))+(la>0?' (включая '+la+' автопробитий с этапа попаданий)':''),
+      'Критических пробитий: '+sum(S.map(P=>P.wcrit))];
     if(S.some(P=>P.dev))lines.push('Дев вунды: '+sum(S.map(P=>P.devw)));
     addStep('Пробитие',lines,all);
     SIM.stage=2;$('simgo').textContent='Откинуть сейвы';
