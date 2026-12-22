@@ -49,6 +49,20 @@ small{display:block;margin-top:12px}
 #how .card{background:var(--card);color:var(--ink);border-radius:8px;padding:16px;max-width:560px;max-height:85vh;overflow:auto}
 #how h3{margin:14px 0 4px;font-size:1rem}#how p{margin:4px 0}#how ul{padding-left:20px;margin:4px 0}#how li{margin:4px 0}#howok{width:100%;margin-top:12px}
 #hitset.off .row,#hitset.off label.chk:not(.keep){opacity:.45}
+#tabs{grid-column:1/-1;display:flex;gap:8px}
+#tabs button{flex:1}#tabs .on{border:2px solid var(--acc);font-weight:700}
+body.sim #sumbox,body.sim #detbox{display:none}
+body:not(.sim) #simpane{display:none}
+#simpane{margin:0 0 12px}
+#simpane button{width:100%;font-size:1.2rem;font-weight:700;padding:14px;background:var(--acc);color:var(--bg)}
+#sim{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:16px}
+#sim .card{background:var(--card);color:var(--ink);border-radius:8px;padding:16px;width:min(560px,100%);max-height:85vh;overflow:auto}
+#sim .st{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
+#sim .d{display:inline-block;min-width:1.7em;text-align:center;margin:1px;border:1px solid var(--line);border-radius:4px;font-size:.8rem}
+#sim .d.c{background:var(--acc);color:var(--bg);font-weight:700}#sim .d.m{opacity:.4}
+#simbtns{display:flex;gap:8px;margin-top:12px}#simbtns button{flex:1}
+#simgo{background:var(--acc);color:var(--bg);font-weight:700}
+@media(max-width:640px){#simpane{order:3;position:sticky;bottom:0;margin:0;padding:8px 12px}}
 #arrow{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 4px);text-align:center;font-size:44px;line-height:1;color:#fff;animation:bob 1s infinite alternate}
 @keyframes bob{to{transform:translateY(10px)}}
 @media(max-width:640px){
@@ -78,6 +92,7 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 <h1>Калькулятор урона WH40k, 11-я редакция</h1>
 <button id="inst" hidden>Установить «Свинорол»</button>
 <button id="howto">Как пользоваться</button>
+<div id="tabs"><button id="tcalc" class="on">Расчёт</button><button id="tsim">Бросок кубов</button></div>
 <div id="how" hidden><div class="card">
 <b>Как пользоваться</b>
 <h3>1. Выберите атакующий юнит</h3>
@@ -123,6 +138,12 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 <ul>
 <li>Данные юнитов обновляются при подключении к интернету, без интернета берутся из последней загрузки. Дата версии данных стоит внизу страницы.</li>
 <li>Калькулятор можно установить на телефон кнопкой «Установить „Свинорол“».</li>
+</ul>
+<h3>9. Бросок кубов</h3>
+<ul>
+<li>Вкладка «Бросок кубов» использует те же поля. Вместо статистики там кнопка «Кинуть кубы».</li>
+<li>Кубы бросаются по шагам: попадания, затем «Пробить», затем «Откинуть сейвы», затем «FNP» (если он есть у противника). В конце выводится итог: попадания, пробития, откинутые сейвы, урон и убитые модели.</li>
+<li>Перебросы и правила оружия те же, что в расчёте. «Бросить заново» запускает новый бросок.</li>
 </ul>
 <button id="howok">Понятно</button>
 </div></div>
@@ -186,6 +207,7 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 </fieldset>
 </div>
 <div class="right">
+<section id="simpane"><button id="roll">Кинуть кубы</button></section>
 <section class="sum" id="sumbox" aria-live="polite">
 <div><div class="cap" id="lk"></div><div class="big" id="kills"></div></div>
 <div><div class="cap" id="lt"></div><div class="big" id="total"></div></div>
@@ -209,6 +231,7 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 </section>
 <section id="empty" hidden>Добавьте оружие в блоке «Атакующий юнит», чтобы увидеть расчёт.</section>
 </div>
+<div id="sim" hidden><div class="card" id="simcard"><b>Бросок кубов</b><div id="simlog"></div><div id="simbtns"><button id="simgo">Пробить</button><button id="simclose">Закрыть</button></div></div></div>
 </main>
 <footer>Powered by Wahapedia (wahapedia.ru). Warhammer 40,000 и связанные материалы принадлежат Games Workshop. <span id="ver"></span></footer>
 <script>
@@ -352,7 +375,7 @@ function model(I,en,free){
   return{kills,K,dmg,total:ok*avg,ok,avg,hits:N*(h.norm+h.crit*(1+x)),
     wounds:N*(roll*(w.crit+w.norm)+(lethal?h.crit:0)),
     sus:N*h.crit*x,leth:lethal?N*h.crit:0,devw:dev?N*roll*w.crit:0,
-    lethalSkipped:canLethal&&!lethal,mh:h.mode,mw:w.mode};
+    lethalSkipped:canLethal&&!lethal,lethal,x,dev,mh:h.mode,mw:w.mode};
 }
 // число убитых моделей по всем профилям оружия подряд (0..C, C = весь отряд); null, если расчёт слишком тяжёлый
 function killMulti(list,W,C){
@@ -415,7 +438,7 @@ function setActive(i){
 function calc(){
   const has=profiles.length>0;
   for(const id of ['atkset','hitset','wset','enset'])$(id).disabled=!has;
-  $('sumbox').hidden=$('detbox').hidden=!has;$('empty').hidden=has;
+  $('sumbox').hidden=$('detbox').hidden=!has;$('empty').hidden=has;$('roll').disabled=!has;
   if(!has){renderList();$('wstats').textContent='';return}
   profiles[active].st=snap();
   const ow=$('ow').checked,off=ow||$('tor').checked;
@@ -623,6 +646,161 @@ fetch('data/units.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
 document.addEventListener('input',calc);
 document.addEventListener('change',calc);
 calc();
+// ---------- вкладка «Бросок кубов» ----------
+const d6=B=>{const u=Math.random();let c=0;for(let f=0;f<6;f++){c+=B[f];if(u<c)return f+1}return 6};
+const dieSum=(nd,B)=>{
+  if(nd==='0')return 0;
+  const [k,s]=nd.split('d').map(Number);let t=0;
+  for(let i=0;i<k;i++){const f=d6(B);t+=s===6?f:Math.ceil(f/2)}
+  return t;
+};
+// правила броска (порог, крит, набор для переброса) для профиля CUR
+function spec(p,mode){
+  const ow=p==='h'&&$('ow').checked;
+  const t=ow?6:p==='w'?woundBase(+val('S'),+val('T')):+val('ht');
+  const m=p==='w'?+val('wm'):0,c=ow?6:+val(p+'c');
+  const isCrit=f=>f>=c,ok=f=>isCrit(f)||(f>1&&(f===6||f+m>=t));
+  const fr=!ow&&chk(p+'fr'),r1=!ow&&chk(p+'1r');
+  const re=fr?(mode==='fish'?faces.filter(f=>!isCrit(f)):faces.filter(f=>!ok(f))):(r1?[1]:[]);
+  return{isCrit,ok,re};
+}
+function rollSet(B,sp,n){
+  const out=[];
+  for(let i=0;i<n;i++){
+    let f=d6(B),rr=false;
+    if(sp.re.includes(f)){f=d6(B);rr=true}
+    out.push({f,rr,k:sp.isCrit(f)?'c':sp.ok(f)?'h':'m'});
+  }
+  return out;
+}
+const SIM={P:[],stage:0,BA:NORM,BE:NORM,W:1,size:1};
+function setupSim(){
+  const att=$('nik').checked,en=$('enik').checked;
+  SIM.BA=att?NIK:NORM;SIM.BE=en?NIK:NORM;SIM.P=[];
+  try{
+    for(const p of profiles){
+      CUR=p.st;
+      const I=buildI();
+      if(!I.ok)return 'Некорректные значения полей ('+p.name+').';
+      const r=model(I,en),nd=val('nd'),dd=val('dd');
+      const orig=values(dd,I.d,SIM.BA);
+      let atk=0;const base=I.n+(+val('blast'))*Math.floor(I.size/5)+(+val('rf'));
+      for(let m=0;m<I.models;m++)atk+=base+dieSum(nd,SIM.BA);
+      SIM.P.push({name:p.name,I,atk,tor:chk('tor'),lethal:r.lethal,x:r.x,dev:r.dev,
+        hs:spec('h',r.mh),ws:spec('w',r.mw),need:Math.min(I.sv?I.sv+I.ap:7,I.inv||7),fnp:I.fnp,
+        dd,rd:chk('rd'),mean:sum(orig.map((q,v)=>q*v)),melta:I.melta});
+      SIM.W=I.W;SIM.size=I.size;
+    }
+  }finally{CUR=null}
+  return null;
+}
+const cnt=(L,k)=>L.filter(x=>x.k===k).length;
+function phaseHit(P){
+  if(P.tor){P.hf=[];P.hitsN=P.atk;P.crit=0}
+  else{P.hf=rollSet(SIM.BA,P.hs,P.atk);P.crit=cnt(P.hf,'c');P.hitsN=cnt(P.hf,'h')}
+  P.ex=P.crit*P.x;P.la=P.lethal?P.crit:0;
+  P.toW=P.hitsN+(P.lethal?0:P.crit)+P.ex;
+  P.hits=P.hitsN+P.crit+P.ex;
+}
+function phaseWound(P){
+  P.wf=rollSet(SIM.BA,P.ws,P.toW);
+  const wc=cnt(P.wf,'c'),wn=cnt(P.wf,'h');
+  P.devw=P.dev?wc:0;P.woundsOK=wc+wn+P.la;P.toSave=wn+(P.dev?0:wc)+P.la;
+}
+function phaseSave(P){
+  P.sf=[];P.saved=0;
+  if(P.need<=6)for(let i=0;i<P.toSave;i++){
+    const f=d6(SIM.BE),ok=f>=Math.max(2,P.need);
+    if(ok)P.saved++;P.sf.push({f,k:ok?'h':'m'});
+  }
+  P.unsaved=P.toSave-P.saved+P.devw;
+}
+function phaseDamage(P){
+  const roll=()=>dieSum(P.dd,SIM.BA)+P.I.d;
+  P.dm=[];
+  for(let i=0;i<P.unsaved;i++){
+    let v=roll();
+    if(P.rd&&P.dd!=='0'&&v<P.mean)v=roll();
+    v+=P.melta;P.dm.push({d:v,net:v});
+  }
+}
+function phaseFnp(P){
+  P.prev=0;
+  for(const e of P.dm){
+    let pr=0;for(let j=0;j<e.d;j++)if(d6(SIM.BE)>=P.fnp)pr++;
+    P.prev+=pr;e.net=e.d-pr;
+  }
+}
+function totals(){
+  const S=SIM.P,add=f=>sum(S.map(f)),T={};
+  T.hits=add(P=>P.hits);T.let=add(P=>P.la);T.sus=add(P=>P.ex);T.wounds=add(P=>P.woundsOK);T.devw=add(P=>P.devw);
+  T.saved=add(P=>P.saved);T.rolled=add(P=>P.sf.length);T.prev=add(P=>P.prev||0);
+  let cur=0,kills=0,dmg=0;
+  for(const P of S)for(const e of P.dm){dmg+=e.net;cur+=e.net;if(cur>=SIM.W){kills++;cur=0}}
+  T.dmg=dmg;T.kills=Math.min(kills,SIM.size);
+  return T;
+}
+function addStep(title,lines,list){
+  const d=document.createElement('div');d.className='st';
+  const h=document.createElement('b');h.textContent=title;d.append(h);
+  for(const t of lines){const p=document.createElement('div');p.textContent=t;d.append(p)}
+  if(list&&list.length){
+    const c=document.createElement('div');
+    list.slice(0,240).forEach(x=>{const s=document.createElement('span');s.className='d '+x.k;s.textContent=x.f;c.append(s)});
+    if(list.length>240){const m=document.createElement('span');m.textContent=' …ещё '+(list.length-240);c.append(m)}
+    d.append(c);
+  }
+  $('simlog').append(d);$('simcard').scrollTop=$('simcard').scrollHeight;
+}
+function startSim(){
+  $('simlog').textContent='';SIM.stage=0;
+  const err=setupSim();
+  if(err){addStep('Ошибка',[err]);$('simgo').hidden=true;return}
+  $('simgo').hidden=false;
+  SIM.P.forEach(phaseHit);
+  const S=SIM.P,all=S.flatMap(P=>P.hf),lines=['Брошено кубов: '+all.length+' (перебросов: '+cnt(all.map(x=>({k:x.rr?'r':''})),'r')+')','Попаданий: '+sum(S.map(P=>P.hits))];
+  if(S.some(P=>P.tor))lines.push('Torrent: попадания автоматические, кубы не бросаются.');
+  addStep('Попадания',lines,all);
+  SIM.stage=1;$('simgo').textContent='Пробить';
+}
+function finish(){
+  const S=SIM.P,T=totals(),L=[['Попаданий',T.hits]];
+  if(S.some(P=>P.lethal))L.push(['Леталы',T.let]);
+  if(S.some(P=>P.x>0))L.push(['Сусты',T.sus]);
+  L.push(['Пробитий',T.wounds]);
+  if(S.some(P=>P.dev))L.push(['Дев вунды',T.devw]);
+  L.push(['Сейвов откинуто',T.saved+' из '+T.rolled]);
+  if(S[0].fnp>0)L.push(['FNP откинуто',T.prev]);
+  L.push(['Урон суммарный',T.dmg],['Моделей убито',T.kills]);
+  addStep('Итог',L.map(([k,v])=>k+': '+v));
+  SIM.stage=4;$('simgo').textContent='Бросить заново';
+}
+function advance(){
+  const S=SIM.P;
+  if(SIM.stage===1){
+    S.forEach(phaseWound);
+    const all=S.flatMap(P=>P.wf),lines=['Брошено кубов: '+all.length,'Пробитий: '+sum(S.map(P=>P.woundsOK))];
+    if(S.some(P=>P.la>0))lines.push('Из них автоматических (Леталы): '+sum(S.map(P=>P.la)));
+    if(S.some(P=>P.dev))lines.push('Дев вунды: '+sum(S.map(P=>P.devw)));
+    addStep('Пробитие',lines,all);
+    SIM.stage=2;$('simgo').textContent='Откинуть сейвы';
+  }else if(SIM.stage===2){
+    S.forEach(phaseSave);S.forEach(phaseDamage);
+    const all=S.flatMap(P=>P.sf);
+    addStep('Сейвы',['Сейвов откинуто: '+sum(S.map(P=>P.saved))+' из '+all.length],all);
+    if(S[0].fnp>0){SIM.stage=3;$('simgo').textContent='FNP'}else finish();
+  }else if(SIM.stage===3){
+    S.forEach(phaseFnp);
+    addStep('FNP',['FNP откинуто: '+sum(S.map(P=>P.prev))]);
+    finish();
+  }else if(SIM.stage===4)startSim();
+}
+$('tcalc').onclick=()=>{document.body.classList.remove('sim');$('tcalc').className='on';$('tsim').className=''};
+$('tsim').onclick=()=>{document.body.classList.add('sim');$('tsim').className='on';$('tcalc').className=''};
+$('roll').onclick=()=>{$('sim').hidden=false;startSim()};
+$('simgo').onclick=advance;
+$('simclose').onclick=()=>{$('sim').hidden=true};
+$('sim').onclick=e=>{if(e.target===$('sim'))$('sim').hidden=true};
 // подсказка по установке: шаги зависят от системы и браузера
 (function(){
   const ua=navigator.userAgent;
