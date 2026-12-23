@@ -79,6 +79,19 @@ body:not(.sim) #simpane{display:none}
 #dsheet .scr{overflow-x:auto}#dsheet table{border-collapse:collapse;width:100%;font-size:.8rem}
 #dsheet th,#dsheet td{border:1px solid var(--line);padding:3px 5px;text-align:left;vertical-align:top}#dsheet th{background:var(--bg)}
 .row.wrap{flex-wrap:wrap;justify-content:flex-start}
+body.roster #leftcol,body.roster .right{display:none!important}
+body:not(.roster) #rosterpane{display:none}
+#rosterpane{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+#rosterpane .rbox:first-child{grid-column:1/-1}
+.rbox{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:12px}
+.rbox textarea{width:100%;box-sizing:border-box;font:inherit;font-size:.8rem;padding:8px;margin:8px 0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px}
+.filebtn{display:inline-block;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer}
+.rnote{font-size:.8rem;opacity:.8}.rhead{font-weight:700;margin-top:8px}
+.ru{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}
+.rh{display:flex;gap:6px}.rt{flex:1;text-align:left}.rgo{background:var(--acc);color:var(--bg);font-weight:700}
+.rb{margin:4px 0 4px 8px}.rpart{font-weight:700;margin-top:6px}.rw{margin:4px 0}
+.rw select{width:100%;margin:2px 0}
+@media(max-width:640px){#rosterpane{grid-template-columns:1fr}}
 #arrow{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 4px);text-align:center;font-size:44px;line-height:1;color:#fff;animation:bob 1s infinite alternate}
 @keyframes bob{to{transform:translateY(10px)}}
 @media(max-width:640px){
@@ -108,7 +121,7 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 <h1>Калькулятор урона WH40k, 11-я редакция</h1>
 <button id="inst" hidden>Установить «Свинорол»</button>
 <button id="howto">Как пользоваться</button>
-<div id="tabs"><button id="tcalc" class="on">Расчёт</button><button id="tsim">Бросок кубов</button></div>
+<div id="tabs"><button id="tcalc" class="on">Расчёт</button><button id="tsim">Бросок кубов</button><button id="trost">Ростер</button></div>
 <div id="how" hidden><div class="card">
 <b>Как пользоваться</b>
 <h3>1. Выберите атакующий юнит</h3>
@@ -156,6 +169,12 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 <li>Данные юнитов обновляются при подключении к интернету, без интернета берутся из последней загрузки. Дата версии данных стоит внизу страницы.</li>
 <li>Калькулятор можно установить на телефон кнопкой «Установить „Свинорол“».</li>
 </ul>
+<h3>10. Ростер</h3>
+<ul>
+<li>Вкладка «Ростер»: вставьте текст ростера из Warmind (или загрузите файл) отдельно для атакующего и для защищающегося и нажмите «Загрузить». Ростеры запоминаются в браузере.</li>
+<li>У атакующего у каждого юнита открывается список оружия с количеством. Галочками отметьте, чем стреляет юнит. Кнопки «Стрельба» и «Ближний бой» выбирают оружие по умолчанию. Если у оружия несколько профилей, выберите нужный в списке.</li>
+<li>«В атаку» переносит выбранное оружие в калькулятор (каждое как отдельный профиль). «В защиту» подставляет характеристики противника. Лидер и отряд, которого он ведёт, считаются вместе. После этого переходите на вкладки «Расчёт» и «Бросок кубов».</li>
+</ul>
 <h3>9. Бросок кубов</h3>
 <ul>
 <li>Вкладка «Бросок кубов» использует те же поля. Вместо статистики там кнопка «Кинуть кубы». Окно начинается с краткой справки: оружие и характеристики атакующего, противник и его T, W, Sv, Inv, число моделей.</li>
@@ -167,7 +186,7 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 <button id="howok">Понятно</button>
 </div></div>
 <div id="hint" hidden><div class="card"><b>Установка «Свинорол»</b><ol id="steps"></ol><button id="hintok">Понятно</button></div><div id="arrow" hidden>⬇</div></div>
-<div>
+<div id="leftcol">
 <fieldset><legend>Атакующий юнит</legend>
 <div class="row"><label for="as">Поиск юнита</label><input type="text" id="as" class="wide" placeholder="Название" autocomplete="off" disabled></div>
 <div class="res" id="ar" hidden></div>
@@ -225,6 +244,18 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 16px;font-size:.7rem;opacity
 <label class="chk"><input type="checkbox" id="enik" class="pig">Режим Николая</label>
 </fieldset>
 </div>
+<section id="rosterpane">
+<div class="rbox"><div id="rstat">Атакует: не выбрано. Защищается: не выбрано.</div><div id="rmsg" class="rnote"></div></div>
+<div class="rbox"><b>Ростер атакующего</b>
+<textarea id="rta" rows="6" placeholder="Вставьте ростер из Warmind"></textarea>
+<div class="row wrap"><button id="rla">Загрузить</button><label class="filebtn">Из файла<input type="file" id="rfa" accept=".txt,text/plain" hidden></label><button id="rca">Очистить</button></div>
+<div class="row wrap"><span class="rnote">Оружие по умолчанию:</span><button id="rmr">Стрельба</button><button id="rmm">Ближний бой</button></div>
+<div id="rua"></div></div>
+<div class="rbox"><b>Ростер защищающегося</b>
+<textarea id="rtd" rows="6" placeholder="Вставьте ростер из Warmind"></textarea>
+<div class="row wrap"><button id="rld">Загрузить</button><label class="filebtn">Из файла<input type="file" id="rfd" accept=".txt,text/plain" hidden></label><button id="rcd">Очистить</button></div>
+<div id="rud"></div></div>
+</section>
 <div class="right">
 <section id="simpane"><button id="roll">Кинуть кубы</button></section>
 <section class="sum" id="sumbox" aria-live="polite">
@@ -713,7 +744,7 @@ $('aadd').onclick=()=>{
 $('anew').onclick=()=>{addProfile('Профиль '+(profiles.length+1),{models:1});calc()};
 DEF=snap();profiles.push({name:'Профиль 1',st:DEF});DEF={...DEF};
 fetch('data/units.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
-  DATA=d;initPickers();$('ver').textContent='Данные: '+d.v+'.';calc();
+  DATA=d;UIDX=null;initPickers();initRoster();$('ver').textContent='Данные: '+d.v+'.';calc();
 }).catch(()=>{$('ver').textContent='Данные юнитов недоступны (нет файла или интернета).'});
 document.addEventListener('input',calc);
 document.addEventListener('change',calc);
@@ -948,13 +979,195 @@ function runStep(pig){
   if(!SIM.steps[SIM.i])finish();
   setButtons();
 }
-$('tcalc').onclick=()=>{document.body.classList.remove('sim');$('tcalc').className='on';$('tsim').className=''};
-$('tsim').onclick=()=>{document.body.classList.add('sim');$('tsim').className='on';$('tcalc').className=''};
+$('tcalc').onclick=()=>setTab('calc');
+$('tsim').onclick=()=>setTab('sim');
+$('trost').onclick=()=>setTab('roster');
 $('roll').onclick=()=>{$('sim').hidden=false;startSim()};
 $('simgo').onclick=()=>runStep(false);
 $('simpig').onclick=()=>runStep(true);
 $('simclose').onclick=()=>{$('sim').hidden=true};
 $('sim').onclick=e=>{if(e.target===$('sim'))$('sim').hidden=true};
+// ---------- ростер (Warmind) ----------
+function parseRoster(text){
+  const L=text.replace(/\r/g,'').split('\n');
+  const R={title:'',faction:'',detachment:'',size:'',total:'',units:[]};
+  const sep=l=>/^[─━—\-]{5,}$/.test(l.trim());
+  const items=s=>s.split(/,\s*/).map(x=>x.trim()).filter(Boolean).map(x=>{
+    const m=x.match(/^(\d+)\s*[×x]\s*(.+)$/);return m?{c:+m[1],n:m[2].trim()}:{c:1,n:x};
+  });
+  let i=0,cur=null,tgt=null,cat='',inUnits=false;
+  while(i<L.length&&!sep(L[i])){if(!R.title&&L[i].trim())R.title=L[i].trim();i++}
+  for(i++;i<L.length;i++){
+    const raw=L[i],l=raw.trim();
+    if(!l)continue;
+    if(sep(l))break;
+    let m;
+    if(!inUnits&&(m=l.match(/^(Faction|Detachment|Battle Size|Total|Disposition):\s*(.*)$/i))){
+      const k=m[1].toLowerCase();
+      if(k==='faction')R.faction=m[2];else if(k==='detachment')R.detachment=m[2];
+      else if(k==='battle size')R.size=m[2];else if(k==='total')R.total=m[2];
+      continue;
+    }
+    if(!/^\s/.test(raw)&&/^[A-Z][A-Z \-&]+$/.test(l)){cat=l;inUnits=true;continue}
+    if((m=raw.match(/^\s+└\s*Leads:\s*(.+?)(?:\s+[×x]\s*(\d+))?\s*\((\d+)\s*pts\)\s*$/i))){
+      if(cur){cur.att={n:m[1].trim(),models:m[2]?+m[2]:0,pts:+m[3],items:[]};tgt=cur.att}
+      continue;
+    }
+    if((m=raw.match(/^\s+[·•]\s*(.*)$/))){if(tgt)tgt.items.push(...items(m[1]));continue}
+    if((m=raw.match(/^(\S.*?)(?:\s+[×x]\s*(\d+))?\s*\((\d+)\s*pts\)(?:\s*·\s*(.+))?\s*$/))){
+      cur={n:m[1].trim(),models:m[2]?+m[2]:0,pts:+m[3],cat,tags:m[4]||'',items:[],att:null};
+      tgt=cur;R.units.push(cur);
+    }
+  }
+  return R;
+}
+const rkey=s=>s.toLowerCase().replace(/[’`]/g,"'").replace(/[^a-z0-9а-яё]+/g,'');
+const wkey=s=>rkey(s).replace(/s$/,'');
+const wbase=n=>n.split(/\s[–—-]\s|\s\(/)[0];
+let UIDX=null;
+function findUnit(name,faction){
+  if(!DATA)return null;
+  if(!UIDX){UIDX=new Map();for(const u of DATA.u){const k=wkey(u.n);if(!UIDX.has(k))UIDX.set(k,[]);UIDX.get(k).push(u)}}
+  const c=UIDX.get(wkey(name))||[];
+  const fk=rkey(faction||'');
+  return c.find(u=>rkey(FN[u.f]||'')===fk)||c[0]||null;
+}
+function matchWeapons(d,name){
+  const k=wkey(name);
+  let m=d.w.filter(w=>wkey(wbase(w.n))===k);
+  if(!m.length)m=d.w.filter(w=>{const b=wkey(wbase(w.n));return Math.min(b.length,k.length)>=6&&(b.startsWith(k)||k.startsWith(b))});
+  return m;
+}
+const RO={a:{R:null,units:[]},d:{R:null,units:[]},mode:'R',sel:{a:null,d:null}};
+const RKEY={a:'svinorol.roster.a',d:'svinorol.roster.d'};
+function bindRoster(p,R){
+  const units=R.units.map(u=>{
+    const parts=[u,...(u.att?[u.att]:[])];
+    parts.forEach((pt,i)=>{
+      pt.d=findUnit(pt.n,R.faction);
+      pt.rows=pt.items.map(it=>{const m=pt.d?matchWeapons(pt.d,it.n):[];return{it,m,sel:0,on:m.length>0&&m[0].t===RO.mode}});
+    });
+    return u;
+  });
+  RO[p]={R,units};
+}
+const rel=(tag,t,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(t!==undefined)e.textContent=t;return e};
+const wLine=w=>(w.t==='M'?'Melee':w.r||'-')+', A '+w.a+', S '+(w.s||'-')+', AP '+(w.ap?'-'+w.ap:0)+', D '+w.d;
+function rosterMsg(t){$('rmsg').textContent=t}
+function renderStatus(){
+  const a=RO.sel.a,d=RO.sel.d;
+  $('rstat').textContent='Атакует: '+(a||'не выбрано')+'. Защищается: '+(d||'не выбрано')+'.';
+}
+function renderRoster(p){
+  const box=$('ru'+p);box.textContent='';
+  const {R,units}=RO[p];
+  if(!R)return;
+  const head=rel('div',R.title+' — '+R.faction+(R.detachment?', '+R.detachment:'')+(R.total?' · '+R.total:''),'rhead');
+  box.append(head);
+  const found=units.filter(u=>u.d).length;
+  box.append(rel('div','Юнитов: '+units.length+', найдено в данных: '+found+(found<units.length?' (остальные без характеристик)':''),'rnote'));
+  units.forEach(u=>{
+    const card=rel('div','','ru');
+    const h=rel('div','','rh'),t=rel('button',(u.cat?u.cat.toLowerCase()+': ':'')+u.n+(u.models?' ×'+u.models:'')+' ('+u.pts+' pts)'+(u.tags?' · '+u.tags:'')+(u.d?'':' — нет в данных'),'rt');
+    const go=rel('button',p==='a'?'В атаку':'В защиту','rgo');
+    go.disabled=!u.d;
+    h.append(t,go);card.append(h);
+    if(u.att)card.append(rel('div','Ведёт: '+u.att.n+(u.att.models?' ×'+u.att.models:'')+' ('+u.att.pts+' pts)'+(u.att.d?'':' — нет в данных'),'rnote'));
+    const body=rel('div','','rb');body.hidden=true;
+    for(const pt of [u,...(u.att?[u.att]:[])]){
+      if(u.att)body.append(rel('div',pt.n,'rpart'));
+      if(p==='d'){
+        const m=pt.d&&pt.d.m[0];
+        body.append(rel('div',m?'T'+m[1]+', Sv '+(m[2]?m[2]+'+':'—')+(m[3]?', Inv '+m[3]+'+':'')+', W'+m[4]+(pt.d.fnp?', FNP '+pt.d.fnp+'+':''):'Нет данных о юните','rnote'));
+        continue;
+      }
+      pt.rows.forEach(r=>{
+        const row=rel('div','','rw');
+        const lab=rel('label','','chk');const cb=document.createElement('input');cb.type='checkbox';cb.checked=r.on;cb.disabled=!r.m.length;
+        cb.onchange=()=>{r.on=cb.checked};
+        lab.append(cb,document.createTextNode((r.it.c>1?r.it.c+'× ':'')+r.it.n+(r.m.length?'':' (нет профиля)')));
+        row.append(lab);
+        if(r.m.length){
+          const info=rel('div',wLine(r.m[r.sel]),'rnote');
+          if(r.m.length>1){
+            const s=document.createElement('select');
+            r.m.forEach((w,i)=>s.add(new Option(w.n+' · '+wLine(w),i)));
+            s.value=r.sel;
+            s.onchange=()=>{r.sel=+s.value;info.textContent=wLine(r.m[r.sel])};
+            row.append(s);
+          }
+          row.append(info);
+        }
+        body.append(row);
+      });
+    }
+    card.append(body);
+    t.onclick=()=>{body.hidden=!body.hidden};
+    go.onclick=()=>p==='a'?loadAttacker(u):loadDefender(u);
+    box.append(card);
+  });
+}
+function loadAttacker(u){
+  const parts=[u,...(u.att?[u.att]:[])];
+  const rows=[];
+  for(const pt of parts)for(const r of pt.rows)if(r.on&&r.m.length)rows.push({pt,r});
+  if(!rows.length){rosterMsg('Нет выбранного оружия с профилем: отметьте галочками оружие ниже.');return}
+  profiles.splice(0);active=0;
+  for(const {pt,r} of rows){
+    const w=r.m[r.sel];
+    addProfile(w.n+(u.att?' ('+pt.n+')':''),{...weaponState(w),models:Math.min(30,Math.max(1,r.it.c))},w.t==='M'?'Melee':w.r);
+  }
+  pick('a',u.d||parts.find(x=>x.d).d);
+  RO.sel.a=u.n+(u.att?' + '+u.att.n:'')+' ('+profiles.length+' оруж.)';
+  renderStatus();rosterMsg('');
+}
+function loadDefender(u){
+  const body=u.att&&u.att.d?u.att:u;
+  if(!body.d)return;
+  pick('d',body.d);
+  const n=(body.models||body.d.sz[0])+(u.att?(u.models||1):0);
+  $('size').value=Math.min(30,Math.max(1,n));
+  calc();
+  RO.sel.d=u.n+(u.att?' + '+u.att.n:'')+' ×'+n;
+  renderStatus();rosterMsg('');
+}
+function loadRosterText(p,text,save){
+  const R=parseRoster(text);
+  if(!R.units.length){rosterMsg('Юниты в тексте не найдены. Проверьте формат Warmind.');return}
+  if(save){try{localStorage.setItem(RKEY[p],text)}catch(e){}}
+  bindRoster(p,R);renderRoster(p);rosterMsg('');
+}
+function initRoster(){
+  for(const p of 'ad'){
+    let t='';try{t=localStorage.getItem(RKEY[p])||''}catch(e){}
+    if(t){$('rt'+p).value=t;loadRosterText(p,t,false)}
+  }
+}
+for(const p of 'ad'){
+  $('rl'+p).onclick=()=>{
+    if(!DATA){rosterMsg('Данные юнитов ещё не загружены.');return}
+    loadRosterText(p,$('rt'+p).value,true);
+  };
+  $('rc'+p).onclick=()=>{
+    $('rt'+p).value='';RO[p]={R:null,units:[]};RO.sel[p]=null;
+    try{localStorage.removeItem(RKEY[p])}catch(e){}
+    $('ru'+p).textContent='';renderStatus();rosterMsg('');
+  };
+  $('rf'+p).onchange=e=>{
+    const f=e.target.files[0];if(!f)return;
+    f.text().then(t=>{$('rt'+p).value=t;$('rl'+p).onclick()});
+  };
+}
+for(const [id,m] of [['rmr','R'],['rmm','M']])$(id).onclick=()=>{
+  RO.mode=m;
+  for(const p of 'a'){for(const u of RO[p].units)for(const pt of [u,...(u.att?[u.att]:[])])pt.rows.forEach(r=>{r.on=r.m.length>0&&r.m[r.sel].t===m})}
+  renderRoster('a');
+};
+function setTab(t){
+  document.body.classList.toggle('sim',t==='sim');
+  document.body.classList.toggle('roster',t==='roster');
+  for(const [id,k] of [['tcalc','calc'],['tsim','sim'],['trost','roster']])$(id).className=t===k?'on':'';
+}
 // подсказка по установке: шаги зависят от системы и браузера
 (function(){
   const ua=navigator.userAgent;
