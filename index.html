@@ -801,7 +801,7 @@ function phaseDamage(P){
   for(let i=0;i<P.unsaved;i++){
     const f0=roll();let v=f0,rr=false;
     if(P.rd&&P.dd!=='0'&&v<P.mean){v=roll();rr=true} // один переброс кубика урона
-    P.dm.push({d:v+P.melta,f0:f0+P.melta,rr,net:v+P.melta});
+    P.dm.push({d:v+P.melta,r:v,r0:f0,m:P.melta,rr,net:v+P.melta});
   }
 }
 function phaseFnp(P){
@@ -833,7 +833,7 @@ function addStep(title,blocks){
     const list=bl.list||[];
     if(list.length){
       const c=document.createElement('div');
-      list.slice(0,240).forEach(x=>{const s=document.createElement('span');s.className='d '+x.k;s.textContent=x.rr?x.f0+'→'+x.f:x.f;c.append(s)});
+      list.slice(0,240).forEach(x=>{const s=document.createElement('span');s.className='d '+x.k;s.textContent=x.t!==undefined?x.t:(x.rr?x.f0+'→'+x.f:x.f);c.append(s)});
       if(list.length>240){const m=document.createElement('span');m.textContent=' …ещё '+(list.length-240);c.append(m)}
       w.append(c);
     }
@@ -937,7 +937,7 @@ function runStep(pig){
         if(dice)L.push('Бросков урона: '+P.dm.length);
         if(dice&&P.rd)L.push('Перебросов: '+P.dm.filter(e=>e.rr).length);
         L.push(lbl+sum(P.dm.map(e=>e.d)));
-        return{lines:L,list:dice?P.dm.map(e=>({f:e.d,f0:e.f0,rr:e.rr,k:'h'})):[]};
+        return{lines:L,list:dice?P.dm.map(e=>({t:(e.rr?e.r0+'→':'')+e.r+(e.m?'+'+e.m:''),k:'h'})):[]};
       }),...tot(lbl+sum(S.map(P=>sum(P.dm.map(e=>e.d)))))]);
     }else if(n==='fnp'){
       S.forEach(phaseFnp);
